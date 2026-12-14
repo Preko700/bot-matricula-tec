@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decidir, evaluar, mejorCombinacion, notaDeGrupo } from '../src/decision.ts';
+import { aplicarAgregar, decidir, evaluar, mejorCombinacion, notaDeGrupo, planRafaga } from '../src/decision.ts';
 import type { Accion, Config, CursoMat, Grupo } from '../src/decision.ts';
 import type { Nota } from '../src/profes.ts';
 import type { Dia, Sesion } from '../src/horario.ts';
@@ -167,6 +167,67 @@ test('mejorCombinacion respeta el máximo de cursos y prefiere los de mayor prio
   const gr = mapa(g('A', 1, { sesiones: [s('L', '07:00', '08:00')] }), g('B', 1, { sesiones: [s('K', '07:00', '08:00')] }), g('E', 1, { sesiones: [s('M', '07:00', '08:00')] }));
   assert.deepEqual([...mejorCombinacion(['A', 'B', 'E'], gr, [], cfgDe(['A', 'B', 'E']), notas({}), 2).keys()].sort(), ['A', 'B']);
 });
+
+test('mejorCombinacion es rápida también con horarios apretados (casi todo choca): 10 cursos × 20 grupos', () => {
+  const franjas: [Dia, string, string][] = [['L', '07:00', '09:00'], ['K', '07:00', '09:00'], ['M', '09:00', '11:00'], ['J', '09:00', '11:00'], ['L', '11:00', '13:00'], ['K', '13:00', '15:00']];
+  const materias = Array.from({ length: 10 }, (_, i) => `C${i}`);
+  const gs: Grupo[] = [];
+  materias.forEach((m, c) => {
+    for (let k = 0; k < 20; k++) {
+      const [d1, i1, f1] = franjas[(c * 5 + k * 7) % franjas.length]!;
+      const [d2, i2, f2] = franjas[(c + k * 3) % franjas.length]!;
+      gs.push(g(m, k + 1, { sesiones: [s(d1, i1, f1), s(d2, i2, f2)] }));
+    }
+  });
+  const t0 = Date.now();
+  const c = mejorCombinacion(materias, mapa(...gs), [], cfgDe(materias, { maxCursos: 10 }), notas({}), 10);
+  assert.ok(Date.now() - t0 < 1500, `tardó ${Date.now() - t0} ms`);
+  assert.ok(c.size >= 3, 'encuentra una combinación razonable');
+});
+
+test('mejorCombinacion calcula el puntaje de cada grupo una sola vez (notaDe puede ser caro)', () => {
+  let llamadas = 0;
+  const gs = ['A', 'B', 'C', 'D'].flatMap((m, i) => [1, 2, 3, 4, 5].map((k) => g(m, k, { sesiones: [s('L', `${7 + i}:00`.padStart(5, '0'), `${8 + i}:00`.padStart(5, '0'))] })));
+  const contada = (x: Grupo): Nota => (llamadas++, { nota: x.grupo, resenas: 20 });
+  mejorCombinacion(['A', 'B', 'C', 'D'], mapa(...gs), [], cfgDe(['A', 'B', 'C', 'D']), contada);
+  assert.equal(llamadas, gs.length);
+});
+
+// --- ráfaga: el orden en que se matricula al abrirse la cita ---
+test('aplicarAgregar deja el curso en ese grupo y le baja un cupo, sin tocar lo original', () => {
+  const gr = mapa(g('A', 1, { cupo: 3 }), g('A', 2, { cupo: 5 }), g('B', 1, { cupo: 1 }));
+  const cursos = [cur('A'), cur('B')];
+  const r = aplicarAgregar(cursos, gr, { tipo: 'agregar', materia: 'A', grupo: 2, motivo: '' });
+  assert.deepEqual(r.cursos.map((c) => [c.materia, c.grupoActual]), [['A', 2], ['B', 0]]);
+  assert.deepEqual(r.grupos.get('A')!.map((x) => x.cupo), [3, 4]);
+  assert.equal(r.grupos.get('B'), gr.get('B'));
+  assert.equal(cursos[0]!.grupoActual, 0);
+  assert.equal(gr.get('A')![1]!.cupo, 5);
+});
+
+test('planRafaga ordena los cursos por prioridad, sin choques y sin pasarse del máximo', () => {
+  const gr = mapa(g('A', 1, { sesiones: [s('K', '07:30', '09:20')] }), g('B', 1, { sesiones: [s('K', '08:00', '10:00')] }), g('C', 1, { sesiones: [s('J', '07:30', '09:20')] }));
+  const plan = planRafaga([cur('A'), cur('B'), cur('C')], gr, cfgDe(['A', 'B', 'C'], { maxCursos: 2 }), notas({}));
+  assert.deepEqual(plan.map((a) => `${a.materia}${a.grupo}`), ['A1', 'C1']);
+});
+
+test('planRafaga elige en cada curso el mejor grupo con cupo', () => {
+  const gr = mapa(g('A', 1, { cupo: 0 }), g('A', 2), g('A', 3), g('B', 1));
+  const plan = planRafaga([cur('A'), cur('B')], gr, cfgDe(['A', 'B']), notas({ 'A#1': 10, 'A#2': 6, 'A#3': 8 }));
+  assert.deepEqual(plan.map((a) => `${a.materia}${a.grupo}`), ['A3', 'B1']);
+});
+
+test('planRafaga no incluye cambios de grupo ni cursos ya matriculados', () => {
+  const gr = mapa(g('A', 1, { cupo: 0 }), g('A', 2));
+  assert.deepEqual(planRafaga([cur('A', 1)], gr, cfgDe(['A']), notas({ 'A#1': 5, 'A#2': 9 })), []);
+});
+
+test('planRafaga respeta los grupos excluidos', () => {
+  const gr = mapa(g('A', 1), g('A', 2));
+  assert.deepEqual(planRafaga([cur('A')], gr, cfgDe(['A']), notas({ 'A#1': 5, 'A#2': 9 }), new Set(['A#2'])).map((a) => a.grupo), [1]);
+});
+
+test('planRafaga sin nada que matricular da una lista vacía', () => assert.deepEqual(planRafaga([cur('A')], mapa(g('A', 1, { cupo: 0 })), cfgDe(['A']), notas({})), []));
 
 // --- evaluar y nota del grupo ---
 test('evaluar pone primero los válidos por total y explica los inválidos', () => {

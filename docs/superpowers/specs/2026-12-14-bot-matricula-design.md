@@ -248,3 +248,20 @@ Cosas que salieron de datos reales o de pruebas y cambiaron lo planeado:
 - La interfaz se sirve como `index.html` + `app.css` + `app.js` con CSP estricta (`default-src 'self'`). El servidor local rechaza `Host` no local,
   `Origin` ajeno y escrituras que no sean `application/json`, para que otra página web abierta en tu navegador no pueda manejar el bot.
 - Se agregó la pestaña **Preparar** (sesión de TEC Digital, guía, horario ideal, importar plan) como cuarta sección.
+
+## Precalentado y ráfaga (añadido el 14/12/2026)
+Objetivo del usuario: agarrar y asegurar los cupos lo más rápido posible. La evaluación (notas, combinación, horario) cuesta milisegundos; lo lento
+era releer todo en cada ciclo y hacer una sola acción por ciclo (~5–8 s por curso). Ahora:
+- **Antes de la cita** el bot ya lee los grupos de los cursos vigilados (el sistema los muestra antes de la cita) y deja en el Estado una
+  **"Lista preparada para tu cita, en este orden: 1. … 2. …"** (calculada con `planRafaga`). Cadencia: cada 5 min si faltan más de 15 min, cada
+  1 min hasta 2 min antes, y en los últimos 2 min cada 15 s, despertando justo después de la hora de la cita (`esperaCita`).
+- **Ráfaga**: en el primer ciclo con la cita abierta usa esos grupos (si tienen ≤ 30 s; si no, los lee de una vez **en paralelo**) y dispara, en orden de
+  prioridad, el mejor grupo de cada curso **sin releer ni pausar** entre intentos. Si uno falla (sin cupo, error), pasa al siguiente candidato en el acto
+  (el grupo fallido queda excluido 10 min). Los correquisitos se resuelven igual que antes. Se **verifica una sola vez al final** con `ObtieneCursos`;
+  si algo que el sistema dijo "ok" no aparece matriculado, alerta. Una ráfaga por convocatoria (se rearma si la cita se apaga y vuelve a abrirse).
+- **Después** vuelve el ciclo normal (intervalo ≥ 60 s, una acción por ciclo, lectura secuencial con 1 s de pausa) para mejorar (cambios de grupo) y
+  agarrar cupos que se liberen. El "1 s entre consultas" ya no aplica al precalentado ni a la ráfaga.
+- **Simulación**: la ráfaga solo avisa el plan completo ("Haría matricular N cursos") y no consume la ráfaga real: al apagar la simulación con la cita abierta, dispara.
+- `mejorCombinacion` se reescribió para ser rápida: calcula una sola vez el puntaje de cada grupo y la matriz de choques, y poda por cantidad. Medido:
+  5 cursos × 12 grupos pasó de 165 ms a 7 ms; 8 × 12, de 3,2 s a 29 ms; peor caso (10 × 20 con horarios apretados) ~70 ms por decisión.
+- No medido todavía contra el sistema real (el inicio de sesión del bot sigue pendiente de la clave correcta): la latencia de red por intento es la incógnita.

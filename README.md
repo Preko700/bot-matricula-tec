@@ -36,7 +36,9 @@ La interfaz cumple WCAG 2.2 AA y se prueba con axe en tema claro y oscuro (`npm 
 - Un grupo es válido si es de la sede permitida, tiene cupo, no cae en una hora bloqueada y no choca con lo ya matriculado.
 - Puntaje = nota del profesor (la de ese curso si tiene suficientes reseñas recientes, si no la general) + peso × fracción de horas preferidas.
 - **Asegurar y mejorar**: primero toma un grupo válido de cada curso vigilado (el que mejor encaja en el conjunto, sin quitarle el lugar a un curso de mayor prioridad) y después cambia de grupo solo si el nuevo mejora el puntaje al menos el umbral y ambos tienen reseñas suficientes.
-- Una sola acción por ciclo; tras una acción real el siguiente ciclo es a los 3 s.
+- **Antes de tu cita** el bot ya lee los grupos y deja en "Estado" la lista preparada, en el orden en que va a matricular.
+- **Ráfaga al abrirse la cita**: dispara de inmediato, sin releer ni pausar, el mejor grupo de cada curso en orden de prioridad; si uno falla pasa al siguiente
+  en el acto, y verifica una sola vez al final. Después sigue el ciclo normal (una acción por ciclo, cada 60 s o más) para mejorar y agarrar cupos que se liberen.
 - Correquisitos (laboratorios): el bot pide el grupo del correquisito que no choque. Si se piden dos o más, te avisa y lo dejas a mano.
 
 ## Estado de la verificación

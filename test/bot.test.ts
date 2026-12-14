@@ -85,6 +85,12 @@ function montar(o: { simulacion?: boolean; vigilar?: string[]; notas?: Record<st
   });
   return { srv, bot, avisos, reloj, alea, estado, cfg };
 }
+function conCursos(o: Parameters<typeof montar>[0] = {}) {
+  const m = montar({ simulacion: false, vigilar: ['MA1103', 'FI1102'], ...o });
+  m.srv.materias.FI1102 = 'Física general II';
+  m.srv.grupos.FI1102 = [raw(1, 5)];
+  return m;
+}
 const cuenta = (srv: Servidor, prefijo: string) => srv.llamadas.filter((l) => l.startsWith(prefijo)).length;
 
 test('en simulación no matricula y avisa "haría" una sola vez', async () => {
@@ -107,12 +113,18 @@ test('agrega, verifica con ObtieneCursos y programa el siguiente ciclo pronto', 
   assert.ok(avisos.some(([t]) => /Matriculado/.test(t)));
 });
 
-test('solo hace una acción por ciclo', async () => {
-  const { srv, bot } = montar({ simulacion: false, vigilar: ['MA1103', 'FI1102'] });
-  srv.materias.FI1102 = 'Física general II';
-  srv.grupos.FI1102 = [raw(1, 5)];
-  await bot.ciclo();
-  assert.equal(cuenta(srv, 'AgregarMatricula'), 1);
+test('después de la ráfaga, el ciclo normal vuelve a leer y hace una sola acción por ciclo', async () => {
+  const m = conCursos();
+  m.srv.grupos.MA1103 = [raw(1, 0), raw(2, 0)];
+  m.srv.grupos.FI1102 = [raw(1, 0)];
+  await m.bot.ciclo(); // ráfaga sin ningún cupo: no matricula nada
+  assert.equal(cuenta(m.srv, 'AgregarMatricula'), 0);
+  m.srv.grupos.MA1103 = [raw(1, 0), raw(2, 5)];
+  m.srv.grupos.FI1102 = [raw(1, 5)];
+  m.srv.llamadas.length = 0;
+  assert.equal(await m.bot.ciclo(), 3_000);
+  assert.equal(cuenta(m.srv, 'AgregarMatricula:'), 1, 'ciclo normal: una acción');
+  assert.ok(m.srv.llamadas.some((l) => l.startsWith('ConsultaHorarios')), 'el ciclo normal vuelve a leer los grupos');
 });
 
 test('solo consulta los horarios de cursos vigilados o ya matriculados', async () => {
@@ -163,12 +175,20 @@ test('sin cita espera 5 minutos', async () => {
   assert.deepEqual(bot.estado().cita, srv.cita);
 });
 
-test('con la cita cerca espera justo hasta la cita (mínimo 30 s)', async () => {
-  const { srv, bot } = montar(); // el reloj de la prueba marca 08:00:00 hora local
-  srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T08:02:00' };
-  assert.equal(await bot.ciclo(), 120_000);
-  srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T08:00:10' };
-  assert.equal(await bot.ciclo(), 30_000);
+test('la espera hasta la cita: 5 min lejos, 1 min cerca, 15 s en los últimos 2 min y justo hasta la hora al final', async () => {
+  const m = conCursos();
+  const espera = async (fecha: string) => {
+    m.srv.cita = { ID_CITA: 5, FECHA: fecha };
+    return m.bot.ciclo();
+  };
+  assert.equal(await espera('2026-12-20T08:00:00'), 300_000);
+  assert.equal(await espera('2026-12-14T08:20:00'), 300_000);
+  assert.equal(await espera('2026-12-14T08:10:00'), 60_000);
+  assert.equal(await espera('2026-12-14T08:01:00'), 15_000);
+  assert.equal(await espera('2026-12-14T08:00:05'), 5_300);
+  assert.equal(await espera('2026-12-14T08:00:00'), 3_000);
+  assert.equal(await espera('2026-12-14T07:59:00'), 3_000); // la hora ya pasó y el sistema aún no la activa: se mira de cerca
+  assert.equal(await espera('2026-12-14T07:50:00'), 30_000);
 });
 
 test('usuario bloqueado: avisa y se detiene', async () => {
@@ -294,4 +314,131 @@ test('dos correquisitos: avisa que se haga a mano y deja de vigilar ese curso', 
   assert.ok(m.avisos.some(([, x]) => /a mano|manual/i.test(x)));
   await m.bot.ciclo();
   assert.equal(cuenta(m.srv, 'AgregarMatricula:'), 1);
+});
+
+// --- precalentado antes de la cita y ráfaga al abrirse ---
+test('antes de la cita lee los grupos y deja lista la lista de candidatos, sin matricular', async () => {
+  const m = conCursos();
+  m.srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T08:10:00' };
+  assert.equal(await m.bot.ciclo(), 60_000);
+  assert.equal(m.bot.estado().fase, 'esperando cita');
+  assert.equal(cuenta(m.srv, 'AgregarMatricula'), 0);
+  assert.deepEqual(m.srv.llamadas.filter((l) => l.startsWith('ConsultaHorarios')).sort(), ['ConsultaHorarios:FI1102', 'ConsultaHorarios:MA1103']);
+  const lista = m.bot.estado().eventos.find((ev) => /Lista preparada/.test(ev.texto))!;
+  assert.match(lista.texto, /1\. MA1103 grupo 2/);
+  assert.match(lista.texto, /2\. FI1102 grupo 1/);
+  assert.deepEqual(Object.keys(m.bot.estado().grupos).sort(), ['FI1102', 'MA1103']);
+  await m.bot.ciclo(); // sin cambios: no repite el aviso
+  assert.equal(m.bot.estado().eventos.filter((ev) => /Lista preparada/.test(ev.texto)).length, 1);
+});
+
+test('antes de la cita sin grupos válidos lo dice en vez de quedarse callado', async () => {
+  const m = conCursos();
+  m.srv.grupos.MA1103 = [raw(1, 0)];
+  m.srv.grupos.FI1102 = [raw(1, 0)];
+  m.srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T09:00:00' };
+  await m.bot.ciclo();
+  assert.ok(m.bot.estado().eventos.some((ev) => /Lista preparada.*ningún grupo/i.test(ev.texto)));
+});
+
+test('ráfaga: al abrirse la cita matricula todos los cursos seguidos, con lo precalentado y una sola verificación', async () => {
+  const m = conCursos();
+  m.srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T08:00:30' };
+  await m.bot.ciclo(); // precalienta
+  m.srv.cita = 'True';
+  m.srv.llamadas.length = 0;
+  assert.equal(await m.bot.ciclo(), 3_000);
+  assert.equal(m.srv.matriculado.get('MA1103'), 2);
+  assert.equal(m.srv.matriculado.get('FI1102'), 1);
+  const i = m.srv.llamadas.findIndex((l) => l.startsWith('AgregarMatricula'));
+  assert.deepEqual(m.srv.llamadas.slice(i), ['AgregarMatricula:MA1103:2', 'AgregarMatricula:FI1102:1', 'ObtieneCursos']);
+  assert.equal(m.srv.llamadas.filter((l) => l.startsWith('ConsultaHorarios')).length, 0, 'usó lo precalentado, no volvió a leer los grupos');
+  assert.equal(m.avisos.filter(([t]) => /Matriculado/.test(t)).length, 2);
+});
+
+test('ráfaga sin precalentar (el bot arranca con la cita ya abierta): lee los grupos de una vez y dispara', async () => {
+  const m = conCursos();
+  await m.bot.ciclo();
+  assert.equal(m.srv.llamadas.filter((l) => l.startsWith('ConsultaHorarios')).length, 2);
+  assert.equal(cuenta(m.srv, 'AgregarMatricula:'), 2);
+});
+
+test('ráfaga: lo precalentado vencido (más de 30 s) se vuelve a leer antes de disparar', async () => {
+  const m = conCursos();
+  m.srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T08:00:20' };
+  await m.bot.ciclo();
+  m.reloj.t += 31_000;
+  m.srv.cita = 'True';
+  m.srv.llamadas.length = 0;
+  await m.bot.ciclo();
+  assert.equal(m.srv.llamadas.filter((l) => l.startsWith('ConsultaHorarios')).length, 2);
+});
+
+test('ráfaga: si el mejor grupo falla pasa al siguiente en el acto', async () => {
+  const m = conCursos({ notas: { 'MA1103#2': 8.5, 'MA1103#3': 7 } });
+  m.srv.grupos.MA1103 = [raw(1, 0), raw(2, 5), raw(3, 5)];
+  m.srv.agregar = (materia, grupo) => {
+    if (materia === 'MA1103' && grupo === 2) return { Estado: false, ErrorString: 'ErrCupo' };
+    m.srv.matriculado.set(materia, grupo);
+    return { Estado: true, ErrorString: null };
+  };
+  await m.bot.ciclo();
+  assert.deepEqual(m.srv.llamadas.filter((l) => l.startsWith('AgregarMatricula:')), ['AgregarMatricula:MA1103:2', 'AgregarMatricula:MA1103:3', 'AgregarMatricula:FI1102:1']);
+  assert.equal(m.srv.matriculado.get('MA1103'), 3);
+});
+
+test('ráfaga: respeta el máximo de cursos', async () => {
+  const m = conCursos({ maxCursos: 1 });
+  await m.bot.ciclo();
+  assert.deepEqual(m.srv.llamadas.filter((l) => l.startsWith('AgregarMatricula:')), ['AgregarMatricula:MA1103:2']);
+});
+
+test('ráfaga: no intenta un curso que choca con otro de mayor prioridad', async () => {
+  const m = conCursos();
+  m.srv.grupos.MA1103 = [raw(2, 5, [it('K', '07:30', '09:20')])];
+  m.srv.grupos.FI1102 = [raw(1, 5, [it('K', '08:00', '10:00')])];
+  await m.bot.ciclo();
+  assert.deepEqual(m.srv.llamadas.filter((l) => l.startsWith('AgregarMatricula:')), ['AgregarMatricula:MA1103:2']);
+});
+
+test('ráfaga en simulación: avisa el plan completo una sola vez y no matricula; al apagar la simulación sí dispara', async () => {
+  const m = conCursos({ simulacion: true });
+  await m.bot.ciclo();
+  assert.equal(cuenta(m.srv, 'AgregarMatricula'), 0);
+  assert.equal(m.avisos.length, 1);
+  assert.match(m.avisos[0]![0], /Haría matricular 2 cursos/);
+  assert.match(m.avisos[0]![1], /MA1103 grupo 2.*FI1102 grupo 1/);
+  await m.bot.ciclo();
+  assert.equal(m.avisos.length, 1, 'no repite el mismo plan');
+  m.cfg.simulacion = false;
+  await m.bot.ciclo();
+  assert.equal(cuenta(m.srv, 'AgregarMatricula:'), 2, 'ya sin simulación, la ráfaga matricula ambos en una pasada');
+});
+
+test('ráfaga: si el sistema dijo ok pero el curso no aparece matriculado, alerta y no lo da por hecho', async () => {
+  const m = conCursos();
+  m.srv.agregar = (materia, grupo) => {
+    if (materia !== 'MA1103') m.srv.matriculado.set(materia, grupo);
+    return { Estado: true, ErrorString: null };
+  };
+  await m.bot.ciclo();
+  assert.ok(m.avisos.some(([t]) => /alerta/i.test(t) && /MA1103/.test(t)));
+  assert.ok(m.avisos.some(([t]) => /Matriculado FI1102/.test(t)));
+  assert.ok(!m.avisos.some(([t]) => /Matriculado MA1103/.test(t)));
+});
+
+test('si la cita se apaga y vuelve a abrirse, hay otra ráfaga', async () => {
+  const m = conCursos();
+  m.srv.grupos.MA1103 = [raw(1, 0), raw(2, 0)];
+  m.srv.grupos.FI1102 = [raw(1, 0)];
+  await m.bot.ciclo(); // ráfaga sin cupos
+  m.srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T10:00:00' };
+  await m.bot.ciclo(); // la cita ya no está activa
+  m.reloj.t += 120_000;
+  m.srv.cita = 'True';
+  m.srv.grupos.MA1103 = [raw(1, 0), raw(2, 5)];
+  m.srv.grupos.FI1102 = [raw(1, 5)];
+  m.srv.llamadas.length = 0;
+  await m.bot.ciclo();
+  assert.equal(cuenta(m.srv, 'AgregarMatricula:'), 2);
 });

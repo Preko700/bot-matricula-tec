@@ -89,36 +89,61 @@ export function mejorCombinacion(
 ): Map<string, Grupo> {
   const n = pendientes.length;
   const valor = (x: Grupo) => totalDe(x, cfg, notaDe) ?? bonus(x, cfg);
-  // los mejores grupos primero: si el tope de nodos corta la búsqueda, lo hallado hasta ahí ya es bueno
-  const opciones = pendientes.map((m) =>
-    (grupos.get(m) ?? []).filter((x) => razonEstatica(x, [{ materia: 'fijo', sesiones: fijos }], cfg) === null).sort((a, b) => valor(b) - valor(a)),
-  );
-  const sel: (Grupo | null)[] = Array(n).fill(null);
-  const mejor = { k: [-1, 0, 0], sel: [...sel] };
+  // Todo lo caro se calcula una sola vez: el puntaje de cada grupo (notaDe puede recorrer reseñas) y qué grupos de distintos
+  // cursos chocan entre sí. Los mejores grupos van primero: si el tope de nodos corta la búsqueda, lo hallado ya es bueno.
+  const flat: Grupo[] = [];
+  const val: number[] = [];
+  const curso: number[] = [];
+  const rango: number[][] = pendientes.map((m, i) => {
+    const gs = (grupos.get(m) ?? []).filter((x) => razonEstatica(x, [{ materia: 'fijo', sesiones: fijos }], cfg) === null);
+    const conValor = gs.map((x) => ({ x, v: valor(x) })).sort((p, q) => q.v - p.v);
+    return conValor.map(({ x, v }) => {
+      flat.push(x);
+      val.push(v);
+      curso.push(i);
+      return flat.length - 1;
+    });
+  });
+  const choca = flat.map(() => new Uint8Array(flat.length));
+  for (let p = 0; p < flat.length; p++) {
+    for (let q = p + 1; q < flat.length; q++) {
+      if (curso[p] !== curso[q] && chocan(flat[p]!.sesiones, flat[q]!.sesiones)) choca[p]![q] = choca[q]![p] = 1;
+    }
+  }
+
+  const elegido: number[] = Array(n).fill(-1);
+  const pila: number[] = [];
+  let mejorK: [number, number, number] = [-1, 0, 0];
+  let mejorSel: number[] = [...elegido];
   // shortcut: tope de nodos para que 8+ cursos con muchos grupos no cuelguen la página; devuelve la mejor combinación
   // hallada hasta ahí (se explora primero incluir cursos), súbelo o pasa a programación dinámica si hiciera falta exactitud.
   let nodos = 0;
-  const dfs = (i: number, ocupadas: Sesion[], cuenta: number, mascara: number, suma: number): void => {
-    if (nodos++ > PRESUPUESTO_NODOS && mejor.k[0] >= 0) return;
+  const dfs = (i: number, cuenta: number, mascara: number, suma: number): void => {
+    if (nodos++ > PRESUPUESTO_NODOS && mejorK[0] >= 0) return;
+    if (Math.min(maximo, cuenta + n - i) < mejorK[0]) return; // ni sumando todos los cursos que faltan se iguala la mejor cantidad
     if (i === n) {
-      const [c, m, s] = mejor.k as [number, number, number];
-      if (cuenta > c || (cuenta === c && (mascara > m || (mascara === m && suma > s + 1e-9)))) {
-        mejor.k = [cuenta, mascara, suma];
-        mejor.sel = [...sel];
+      const [c, m, t] = mejorK;
+      if (cuenta > c || (cuenta === c && (mascara > m || (mascara === m && suma > t + 1e-9)))) {
+        mejorK = [cuenta, mascara, suma];
+        mejorSel = [...elegido];
       }
       return;
     }
-    for (const x of cuenta < maximo ? opciones[i]! : []) {
-      if (chocan(x.sesiones, ocupadas)) continue;
-      sel[i] = x;
-      dfs(i + 1, ocupadas.concat(x.sesiones), cuenta + 1, mascara + 2 ** (n - 1 - i), suma + valor(x));
+    if (cuenta < maximo) {
+      for (const idx of rango[i]!) {
+        if (pila.some((e) => choca[idx]![e])) continue;
+        elegido[i] = idx;
+        pila.push(idx);
+        dfs(i + 1, cuenta + 1, mascara + 2 ** (n - 1 - i), suma + val[idx]!);
+        pila.pop();
+      }
     }
-    sel[i] = null;
-    dfs(i + 1, ocupadas, cuenta, mascara, suma);
+    elegido[i] = -1;
+    dfs(i + 1, cuenta, mascara, suma);
   };
-  dfs(0, [], 0, 0, 0);
+  dfs(0, 0, 0, 0);
   const out = new Map<string, Grupo>();
-  mejor.sel.forEach((x, i) => x && out.set(pendientes[i]!, x));
+  mejorSel.forEach((idx, i) => idx >= 0 && out.set(pendientes[i]!, flat[idx]!));
   return out;
 }
 
@@ -180,4 +205,28 @@ export function decidir(
     }
   }
   return accion;
+}
+
+type Agregar = Extract<Accion, { tipo: 'agregar' }>;
+
+// Estado en memoria tras agregar con éxito: el curso queda en ese grupo y al grupo le baja un cupo.
+export function aplicarAgregar(cursos: CursoMat[], grupos: Map<string, Grupo[]>, a: Agregar): { cursos: CursoMat[]; grupos: Map<string, Grupo[]> } {
+  return {
+    cursos: cursos.map((c) => (c.materia === a.materia ? { ...c, grupoActual: a.grupo } : c)),
+    grupos: new Map([...grupos].map(([m, gs]) => [m, m === a.materia ? gs.map((g) => (g.grupo === a.grupo ? { ...g, cupo: g.cupo - 1 } : g)) : gs])),
+  };
+}
+
+// Lo que haría la ráfaga si cada intento saliera bien: los cursos que faltan, en orden de prioridad, cada uno con su mejor grupo.
+// Se detiene cuando lo siguiente ya no es agregar un curso (un cambio de grupo se deja para el ciclo normal).
+export function planRafaga(cursos: CursoMat[], grupos: Map<string, Grupo[]>, cfg: Config, notaDe: NotaDe, excluir: Set<string> = new Set()): Agregar[] {
+  const plan: Agregar[] = [];
+  let estado = { cursos, grupos };
+  for (let i = 0; i <= cursos.length; i++) {
+    const a = decidir(estado.cursos, estado.grupos, cfg, notaDe, excluir);
+    if (!a || a.tipo !== 'agregar') break;
+    plan.push(a);
+    estado = aplicarAgregar(estado.cursos, estado.grupos, a);
+  }
+  return plan;
 }
