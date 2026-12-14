@@ -145,6 +145,29 @@ test('mejorCombinacion maximiza cuántos cursos caben antes que la nota', () => 
   assert.deepEqual([...c.entries()].map(([m, x]) => `${m}${x.grupo}`).sort(), ['A1', 'B2']);
 });
 
+test('mejorCombinacion no se cuelga con muchos cursos y grupos que no chocan (tope de cómputo)', () => {
+  const gs: Grupo[] = [];
+  const materias = Array.from({ length: 8 }, (_, i) => `C${i}`);
+  materias.forEach((m, i) => {
+    for (let k = 0; k < 12; k++) gs.push(g(m, k + 1, { sesiones: [s('L', `${String(7 + i).padStart(2, '0')}:00`, `${String(8 + i).padStart(2, '0')}:00`)] }));
+  });
+  const t0 = Date.now();
+  const c = mejorCombinacion(materias, mapa(...gs), [], cfgDe(materias), notas({}));
+  assert.ok(Date.now() - t0 < 5000, 'debe terminar rápido');
+  assert.equal(c.size, 8, 'aun con el tope encuentra una combinación con todos los cursos');
+});
+
+test('un curso que choca no consume el cupo de cursos: la combinación incluye al siguiente', () => {
+  const gr = mapa(g('A', 1, { sesiones: [s('K', '07:30', '09:20')] }), g('B', 1, { sesiones: [s('K', '08:00', '10:00')] }), g('E', 1, { sesiones: [s('J', '07:30', '09:20')] }));
+  const c = mejorCombinacion(['A', 'B', 'E'], gr, [], cfgDe(['A', 'B', 'E']), notas({}), 2);
+  assert.deepEqual([...c.keys()].sort(), ['A', 'E']);
+});
+
+test('mejorCombinacion respeta el máximo de cursos y prefiere los de mayor prioridad', () => {
+  const gr = mapa(g('A', 1, { sesiones: [s('L', '07:00', '08:00')] }), g('B', 1, { sesiones: [s('K', '07:00', '08:00')] }), g('E', 1, { sesiones: [s('M', '07:00', '08:00')] }));
+  assert.deepEqual([...mejorCombinacion(['A', 'B', 'E'], gr, [], cfgDe(['A', 'B', 'E']), notas({}), 2).keys()].sort(), ['A', 'B']);
+});
+
 // --- evaluar y nota del grupo ---
 test('evaluar pone primero los válidos por total y explica los inválidos', () => {
   const gr = mapa(
