@@ -7,14 +7,18 @@ import type { Grupo } from './decision.ts';
 import { iniciarSesion } from './matricula.ts';
 import { avisar, mantenerDespierto } from './notificar.ts';
 import { cargarPlanes } from './planes.ts';
+import type { Plan } from './planes.ts';
+import { crearPreparar } from './preparar.ts';
 import { CacheProfes, cargarListas, crearIndice, descargarTexto, notaDeCurso } from './profes.ts';
 import type { Nota, ProfeMP } from './profes.ts';
 import { DATA, RAIZ } from './rutas.ts';
 import { crearServidor, escuchar } from './servidor.ts';
+import { abrirTecDigital } from './tecdigital.ts';
 
 const rutaCfg = join(DATA, 'config.json');
 let cfg = await leerConfig(rutaCfg);
-const planes = await cargarPlanes(join(RAIZ, 'planes'));
+const dirPlanes = join(RAIZ, 'planes');
+let planes: Plan[] = await cargarPlanes(dirPlanes);
 
 // Índice de MisProfesores: se carga en segundo plano; mientras tanto los grupos salen "sin nota".
 let buscar: (nombre: string) => ProfeMP | null = () => null;
@@ -45,6 +49,18 @@ const notaProfe =
   };
 const notaDe = (g: Grupo): Nota => notaDeGrupo(g.profesores, notaProfe(g.materia));
 
+const preparar = crearPreparar({
+  abrirTD: abrirTecDigital,
+  cfg: () => cfg,
+  notaDe,
+  nombreDe,
+  rutaGuia: join(DATA, 'guia.json'),
+  dirPlanes,
+  recargarPlanes: async () => {
+    planes = await cargarPlanes(dirPlanes);
+  },
+});
+
 const bot = crearBot({
   abrirSesion: async () => iniciarSesion(await leerCredenciales()),
   cfg: () => cfg,
@@ -61,6 +77,7 @@ const server = crearServidor({
     cfg = c;
   },
   bot,
+  preparar,
 });
 const puerto = await escuchar(server, Number(process.env.PUERTO) || 4317);
 console.log(`Bot de matrícula TEC listo: http://127.0.0.1:${puerto}`);
@@ -68,6 +85,7 @@ console.log(cfg.simulacion ? 'Modo simulación: el bot decide y avisa, pero no m
 
 const salir = () => {
   bot.detener();
+  void preparar.cerrar();
   server.close();
   setTimeout(() => process.exit(0), 300);
 };

@@ -227,3 +227,24 @@ PC despierta, confirmación al salir de simulación y accesibilidad WCAG 2.2 AA.
 - Si la PC se suspende o se apaga, el bot se detiene. Se mitiga con la mejora "PC despierta"; un apagado no se puede evitar.
 - La sesión de TEC Digital expira. Cuando eso pasa, la página "Preparar" pide iniciar sesión de nuevo a mano.
   Lo crítico del día de la matrícula (el Sistema de Matrícula) no depende de TEC Digital.
+
+## Cambios respecto al diseño inicial (14/12/2026, durante la construcción)
+Cosas que salieron de datos reales o de pruebas y cambiaron lo planeado:
+- **MisProfesores tiene muchísimas entradas repetidas** por profesor (p. ej. ~100 "David Masis"). La coincidencia de nombres exige que todos los
+  tokens de la entrada estén en el nombre de la matrícula, pero ahora entre las que calzan se queda **solo con las de más tokens** (la más específica)
+  y las fusiona ponderando por reseñas. Una entrada de un solo token no cuenta.
+- `Resena` incluye `facilidad` y `anio`; `Nota` vive en `profes.ts`; `notaDeGrupo` promedia a los profesores de un grupo (reseñas = el mínimo).
+  `CacheProfes` recibe un objeto de opciones (`ttlDias`, `esperaMs`, `ahora`).
+- **Sin sesión, el Sistema de Matrícula no devuelve HTML**: responde 200 con `{"d":"Error Object reference not set…"}`. El cliente lo trata como
+  `SesionExpirada`. Para no iniciar sesión en bucle por un error real del servidor, una `SesionExpirada` con una sesión abierta hace menos de 1 minuto
+  se toma como error de esa consulta (se registra y se sigue).
+- Si no hay cita todavía, el bot espera hasta la hora de la cita (entre 30 s y 5 min) en vez de siempre 5 min. Tras una acción real el siguiente ciclo es a los 3 s.
+- `mejorCombinacion` recibe un **máximo de cursos** (los cupos de matrícula que quedan) y explora primero los grupos de mejor puntaje; tiene un tope de
+  400 000 nodos para que 8+ cursos no cuelguen la página. Así un curso que choca ya no ocupa el lugar de otro.
+- **Guía de horarios (TEC Digital)**: `POST /tda-expediente-estudiantil/ajax/tabla_guia_horario` con `sede` (`CA` = Cartago), `carrera` y `periodo`
+  (`2027_S_1`); las carreras salen de `ajax/combos/carga_carreras_tds_lib` (~105 unidades) y los periodos de `ajax/combos/carga_periodos_tds_lib`.
+  Cada fila es una sesión (`Martes - 13:0:14:50`); `Cupo` es la capacidad, no los cupos libres.
+- **Importar plan**: en el expediente hay que activar la pestaña "Plan de Estudios" antes de elegir el plan (si no, el encabezado no es visible).
+- La interfaz se sirve como `index.html` + `app.css` + `app.js` con CSP estricta (`default-src 'self'`). El servidor local rechaza `Host` no local,
+  `Origin` ajeno y escrituras que no sean `application/json`, para que otra página web abierta en tu navegador no pueda manejar el bot.
+- Se agregó la pestaña **Preparar** (sesión de TEC Digital, guía, horario ideal, importar plan) como cuarta sección.
