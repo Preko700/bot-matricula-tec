@@ -183,6 +183,8 @@ export async function abrirTecDigital(): Promise<TecDigital> {
         const cursos = await p.evaluate(async (cod) => {
           const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
           const w = window as unknown as { jQuery: (s: string) => { val(v: string): { trigger(e: string): void } }; angular: { element(e: Element | null): { scope(): { $apply(s: string): void } } } };
+          (document.querySelector('a[href="#PlanEstudio"]') as HTMLElement | null)?.click(); // sin esta pestaña visible no hay encabezado que leer
+          await sleep(800);
           w.jQuery('#select_plan').val(cod).trigger('change');
           await sleep(1000);
           w.angular.element(document.querySelector('[ng-click="actualizarDatos()"]')).scope().$apply('actualizarDatos()');

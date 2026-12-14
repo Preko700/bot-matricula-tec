@@ -97,3 +97,15 @@ test('una sesión vencida a mitad de la descarga aborta (no sigue pidiendo)', as
   await assert.rejects(descargarGuia(pedir, '2027_S_1', { sedeCodigo: 'CA', sede: SEDE, esperaMs: 0 }), SesionTecDigital);
   assert.equal(n, 1);
 });
+
+test('aPlan convierte lo leído del expediente: semestre numérico, mayúscula inicial y romanos', async () => {
+  const { aPlan } = await import('../src/tecdigital.ts');
+  const p = aPlan('1320', 'bachillerato en ingenieria electromecanica', [
+    { id: 'EE0303', nombre: 'análisis de circuitos i', nivel: 'Semestre 3', creditos: 3, req: ['FI1102'], co: [] },
+    { id: 'EE0304', nombre: 'laboratorio de circuitos i', nivel: 'Semestre 3', creditos: 1, req: [], co: ['EE0303'] },
+    { id: 'CI0205', nombre: 'prueba avanzada inglés', nivel: 'Semestre 0', creditos: 0, req: [], co: [] },
+  ]);
+  assert.equal(p.nombre, 'Bachillerato en ingenieria electromecanica');
+  assert.deepEqual(p.cursos[0], { codigo: 'EE0303', nombre: 'Análisis de circuitos I', semestre: 3, creditos: 3, requisitos: ['FI1102'], correquisitos: [] });
+  assert.deepEqual([p.cursos[1]!.correquisitos, p.cursos[2]!.semestre], [['EE0303'], 0]);
+});

@@ -6,9 +6,12 @@ import { crearServidor, escuchar } from '../src/servidor.ts';
 import { CONFIG_POR_DEFECTO, validarConfig } from '../src/config.ts';
 import { cargarPlanes } from '../src/planes.ts';
 import { estadoDemo } from './demo.ts';
+import { ErrorPreparar } from '../src/preparar.ts';
+import type { Preparar } from '../src/preparar.ts';
+import { SesionTecDigital } from '../src/tecdigital.ts';
 import type { Config } from '../src/decision.ts';
 
-async function arrancar() {
+async function arrancar(preparar?: Partial<Preparar>) {
   let cfg: Config = structuredClone(CONFIG_POR_DEFECTO);
   const llamadas: string[] = [];
   const guardados: Config[] = [];
@@ -27,6 +30,7 @@ async function arrancar() {
       detener: () => llamadas.push('detener'),
       permitirAcciones: () => llamadas.push('permitirAcciones'),
     },
+    preparar: preparar as Preparar | undefined,
   });
   const puerto = await escuchar(server, 0);
   const url = `http://127.0.0.1:${puerto}`;
@@ -199,6 +203,107 @@ test('sirve la interfaz con CSP y solo los archivos permitidos', async () => {
     assert.equal((await crudo(s.puerto, { ruta: '/..%2fpackage.json' })).status, 404);
     assert.equal((await crudo(s.puerto, { ruta: '/package.json' })).status, 404);
     assert.equal((await crudo(s.puerto, { ruta: '/api/no-existe' })).status, 404);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+// --- TEC Digital: guía de horarios, horario ideal e importar planes ---
+const guiaLista = { fase: 'lista' as const, periodo: '2027_S_1', hecho: 3, total: 3, grupos: 10, fallidas: [] };
+function prepFalso() {
+  const llamadas: string[] = [];
+  const prep: Partial<Preparar> = {
+    abrir: async () => void llamadas.push('abrir'),
+    estado: async () => ({ abierto: true, listo: true, guia: guiaLista }),
+    periodos: async () => [{ key: '2027_S_1', nombre: '2027 - Semestre 1' }],
+    escuelas: async () => [{ valor: 'MI', nombre: 'Escuela De Ingenieria Electromecanica' }],
+    planesDe: async (escuela: string) => (llamadas.push(`planes:${escuela}`), [{ codigo: '1320', nombre: 'Bachillerato' }]),
+    cargarGuia: (periodo: string) => {
+      if (periodo === 'ocupado') throw new ErrorPreparar('Ya hay una descarga en curso.');
+      llamadas.push(`guia:${periodo}`);
+    },
+    guiaEstado: () => guiaLista,
+    ideal: () => {
+      throw new ErrorPreparar('Primero carga la guía de horarios.');
+    },
+    importar: async (escuela: string, plan: string) => {
+      if (plan === 'vencida') throw new SesionTecDigital('La sesión de TEC Digital venció');
+      llamadas.push(`importar:${escuela}:${plan}`);
+      return { codigo: plan, nombre: 'Plan', cursos: [] };
+    },
+  };
+  return { prep, llamadas };
+}
+
+test('TEC Digital: abrir, estado, periodos, escuelas y planes', async () => {
+  const { prep, llamadas } = prepFalso();
+  const s = await arrancar(prep);
+  try {
+    assert.deepEqual(await (await json(`${s.url}/api/tecdigital/abrir`, { method: 'POST', body: '{}' })).json(), { abierto: true, listo: true, guia: guiaLista });
+    assert.deepEqual(await (await fetch(`${s.url}/api/tecdigital/periodos`)).json(), [{ key: '2027_S_1', nombre: '2027 - Semestre 1' }]);
+    assert.equal(((await (await fetch(`${s.url}/api/tecdigital/escuelas`)).json()) as unknown[]).length, 1);
+    await fetch(`${s.url}/api/tecdigital/planes?escuela=MI`);
+    assert.deepEqual(llamadas, ['abrir', 'planes:MI']);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('POST /api/guia arranca la descarga (202); un error de uso sale como 409 con el mensaje', async () => {
+  const { prep, llamadas } = prepFalso();
+  const s = await arrancar(prep);
+  try {
+    const ok = await json(`${s.url}/api/guia`, { method: 'POST', body: JSON.stringify({ periodo: '2027_S_1' }) });
+    assert.equal(ok.status, 202);
+    assert.deepEqual(llamadas, ['guia:2027_S_1']);
+    const ocupado = await json(`${s.url}/api/guia`, { method: 'POST', body: JSON.stringify({ periodo: 'ocupado' }) });
+    assert.equal(ocupado.status, 409);
+    assert.match(((await ocupado.json()) as { error: string }).error, /en curso/);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('GET /api/ideal sin guía => 409 con el mensaje (no 500)', async () => {
+  const s = await arrancar(prepFalso().prep);
+  try {
+    const r = await fetch(`${s.url}/api/ideal`);
+    assert.equal(r.status, 409);
+    assert.match(((await r.json()) as { error: string }).error, /guía de horarios/);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('importar un plan: éxito y sesión de TEC Digital vencida (409)', async () => {
+  const { prep, llamadas } = prepFalso();
+  const s = await arrancar(prep);
+  try {
+    const ok = await json(`${s.url}/api/planes/importar`, { method: 'POST', body: JSON.stringify({ escuela: 'MI', plan: '1320' }) });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(llamadas, ['importar:MI:1320']);
+    const vencida = await json(`${s.url}/api/planes/importar`, { method: 'POST', body: JSON.stringify({ escuela: 'MI', plan: 'vencida' }) });
+    assert.equal(vencida.status, 409);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('las rutas de TEC Digital no existen si no se configuró preparar', async () => {
+  const s = await arrancar();
+  try {
+    assert.equal((await fetch(`${s.url}/api/ideal`)).status, 404);
+    assert.equal((await json(`${s.url}/api/guia`, { method: 'POST', body: '{}' })).status, 404);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test('las escrituras de TEC Digital también rechazan otro Origin', async () => {
+  const s = await arrancar(prepFalso().prep);
+  try {
+    const r = await crudo(s.puerto, { metodo: 'POST', ruta: '/api/planes/importar', cuerpo: '{}', headers: { 'content-type': 'application/json', Origin: 'https://evil.example' } });
+    assert.equal(r.status, 403);
   } finally {
     await s.cerrar();
   }

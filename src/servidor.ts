@@ -7,6 +7,9 @@ import { ErrorConfig, validarConfig } from './config.ts';
 import type { Estado } from './bot.ts';
 import type { Config } from './decision.ts';
 import type { Plan } from './planes.ts';
+import { ErrorPreparar } from './preparar.ts';
+import type { Preparar } from './preparar.ts';
+import { SesionTecDigital } from './tecdigital.ts';
 
 export type Deps = {
   ui: string; // carpeta con index.html, app.css y app.js
@@ -14,6 +17,7 @@ export type Deps = {
   leerCfg: () => Config;
   guardarCfg: (c: Config) => Promise<void> | void;
   bot: { estado(): Estado; iniciar(): void; detener(): void; permitirAcciones(): void };
+  preparar?: Preparar; // TEC Digital: guía de horarios, horario ideal e importar planes
 };
 
 const LIMITE_CUERPO = 256 * 1024;
@@ -112,6 +116,29 @@ export function crearServidor(deps: Deps): Server {
       if (!sim) deps.bot.permitirAcciones(); // el usuario confirmó que el bot matricule de verdad
       return responder(res, 200, { simulacion: sim });
     }
+
+    const prep = deps.preparar;
+    if (prep) {
+      const consulta = new URL(req.url ?? '/', 'http://local').searchParams;
+      if (metodo === 'POST' && ruta === '/api/tecdigital/abrir') {
+        await prep.abrir();
+        return responder(res, 200, await prep.estado());
+      }
+      if (metodo === 'GET' && ruta === '/api/tecdigital/estado') return responder(res, 200, await prep.estado());
+      if (metodo === 'GET' && ruta === '/api/tecdigital/periodos') return responder(res, 200, await prep.periodos());
+      if (metodo === 'GET' && ruta === '/api/tecdigital/escuelas') return responder(res, 200, await prep.escuelas());
+      if (metodo === 'GET' && ruta === '/api/tecdigital/planes') return responder(res, 200, await prep.planesDe(consulta.get('escuela') ?? ''));
+      if (metodo === 'POST' && ruta === '/api/guia') {
+        const { periodo } = (await leerJson(req)) as { periodo?: unknown };
+        prep.cargarGuia(String(periodo ?? ''));
+        return responder(res, 202, prep.guiaEstado());
+      }
+      if (metodo === 'GET' && ruta === '/api/ideal') return responder(res, 200, prep.ideal());
+      if (metodo === 'POST' && ruta === '/api/planes/importar') {
+        const { escuela, plan } = (await leerJson(req)) as { escuela?: unknown; plan?: unknown };
+        return responder(res, 200, await prep.importar(String(escuela ?? ''), String(plan ?? '')));
+      }
+    }
     throw new ErrorHttp(404, 'No encontrado');
   }
 
@@ -120,6 +147,7 @@ export function crearServidor(deps: Deps): Server {
       if (res.headersSent) return void res.end();
       if (e instanceof ErrorHttp) return responder(res, e.status, { error: e.message, ...e.extra });
       if (e instanceof ErrorConfig) return responder(res, 400, { error: e.message, campo: e.campo });
+      if (e instanceof ErrorPreparar || e instanceof SesionTecDigital) return responder(res, 409, { error: e.message });
       responder(res, 500, { error: 'Error interno' });
     });
   });
