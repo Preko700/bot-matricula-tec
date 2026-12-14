@@ -3,6 +3,7 @@
 Vigila los cupos del Sistema de Matrícula del TEC y matricula (o mejora de grupo) según la nota de los profesores en
 MisProfesores.com y tus preferencias de horario. **Solo grupos de Campus Tecnológico Central Cartago.**
 
+- **Cómo usarlo, paso a paso: [`GUIA.md`](GUIA.md)**
 - Diseño: [`docs/superpowers/specs/2026-12-14-bot-matricula-design.md`](docs/superpowers/specs/2026-12-14-bot-matricula-design.md)
 - Plan de implementación: [`docs/superpowers/plans/2026-12-14-bot-matricula.md`](docs/superpowers/plans/2026-12-14-bot-matricula.md)
 
