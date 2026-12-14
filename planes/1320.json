@@ -44,7 +44,7 @@
   },
   {
    "codigo": "FI1101",
-   "nombre": "Física general i",
+   "nombre": "Física general I",
    "semestre": 1,
    "creditos": 3,
    "requisitos": [],
@@ -54,7 +54,7 @@
   },
   {
    "codigo": "FI1201",
-   "nombre": "Laboratorio física general i",
+   "nombre": "Laboratorio física general I",
    "semestre": 1,
    "creditos": 1,
    "requisitos": [],
@@ -133,7 +133,7 @@
   },
   {
    "codigo": "FI1102",
-   "nombre": "Física general ii",
+   "nombre": "Física general II",
    "semestre": 2,
    "creditos": 3,
    "requisitos": [
@@ -144,7 +144,7 @@
   },
   {
    "codigo": "FI1202",
-   "nombre": "Laboratorio física general ii",
+   "nombre": "Laboratorio física general II",
    "semestre": 2,
    "creditos": 1,
    "requisitos": [
@@ -176,7 +176,7 @@
   },
   {
    "codigo": "EE0303",
-   "nombre": "Análisis de circuitos i",
+   "nombre": "Análisis de circuitos I",
    "semestre": 3,
    "creditos": 3,
    "requisitos": [
@@ -187,7 +187,7 @@
   },
   {
    "codigo": "EE0304",
-   "nombre": "Laboratorio de circuitos i",
+   "nombre": "Laboratorio de circuitos I",
    "semestre": 3,
    "creditos": 1,
    "requisitos": [],
@@ -229,7 +229,7 @@
   },
   {
    "codigo": "FI2103",
-   "nombre": "Física general iii",
+   "nombre": "Física general III",
    "semestre": 3,
    "creditos": 3,
    "requisitos": [
@@ -250,7 +250,7 @@
   },
   {
    "codigo": "SE1100",
-   "nombre": "Actividad cultural i",
+   "nombre": "Actividad cultural I",
    "semestre": 3,
    "creditos": 0,
    "requisitos": [],
@@ -278,7 +278,7 @@
   },
   {
    "codigo": "EE0403",
-   "nombre": "Análisis de circuitos ii",
+   "nombre": "Análisis de circuitos II",
    "semestre": 4,
    "creditos": 3,
    "requisitos": [
@@ -289,7 +289,7 @@
   },
   {
    "codigo": "EE0404",
-   "nombre": "Laboratorio de circuitos ii",
+   "nombre": "Laboratorio de circuitos II",
    "semestre": 4,
    "creditos": 1,
    "requisitos": [],
@@ -329,7 +329,7 @@
   },
   {
    "codigo": "SE1200",
-   "nombre": "Actividad deportiva i",
+   "nombre": "Actividad deportiva I",
    "semestre": 4,
    "creditos": 0,
    "requisitos": [],
@@ -506,7 +506,7 @@
   },
   {
    "codigo": "EE0702",
-   "nombre": "Máquinas eléctricas i",
+   "nombre": "Máquinas eléctricas I",
    "semestre": 7,
    "creditos": 3,
    "requisitos": [
@@ -516,7 +516,7 @@
   },
   {
    "codigo": "EE0703",
-   "nombre": "Laboratorio de máquinas eléctricas i",
+   "nombre": "Laboratorio de máquinas eléctricas I",
    "semestre": 7,
    "creditos": 1,
    "requisitos": [],
@@ -581,7 +581,7 @@
   },
   {
    "codigo": "EE0802",
-   "nombre": "Máquinas eléctricas ii",
+   "nombre": "Máquinas eléctricas II",
    "semestre": 8,
    "creditos": 3,
    "requisitos": [
@@ -592,7 +592,7 @@
   },
   {
    "codigo": "EE0803",
-   "nombre": "Laboratorio de máquinas eléctricas ii",
+   "nombre": "Laboratorio de máquinas eléctricas II",
    "semestre": 8,
    "creditos": 1,
    "requisitos": [],

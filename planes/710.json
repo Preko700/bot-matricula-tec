@@ -36,7 +36,7 @@
   },
   {
    "codigo": "ID1101",
-   "nombre": "Análisis de producto i",
+   "nombre": "Análisis de producto I",
    "semestre": 1,
    "creditos": 2,
    "requisitos": [],
@@ -86,7 +86,7 @@
   },
   {
    "codigo": "FI1101",
-   "nombre": "Física general i",
+   "nombre": "Física general I",
    "semestre": 2,
    "creditos": 3,
    "requisitos": [],
@@ -96,7 +96,7 @@
   },
   {
    "codigo": "FI1201",
-   "nombre": "Laboratorio física general i",
+   "nombre": "Laboratorio física general I",
    "semestre": 2,
    "creditos": 1,
    "requisitos": [],
@@ -106,7 +106,7 @@
   },
   {
    "codigo": "ID1104",
-   "nombre": "Análisis de producto ii",
+   "nombre": "Análisis de producto II",
    "semestre": 2,
    "creditos": 2,
    "requisitos": [
@@ -147,7 +147,7 @@
   },
   {
    "codigo": "FI2103",
-   "nombre": "Física general iii",
+   "nombre": "Física general III",
    "semestre": 3,
    "creditos": 3,
    "requisitos": [
@@ -214,7 +214,7 @@
   },
   {
    "codigo": "ID2107",
-   "nombre": "Diseño i",
+   "nombre": "Diseño I",
    "semestre": 4,
    "creditos": 4,
    "requisitos": [
@@ -228,7 +228,7 @@
   },
   {
    "codigo": "ID2108",
-   "nombre": "Diseño ii",
+   "nombre": "Diseño II",
    "semestre": 4,
    "creditos": 4,
    "requisitos": [
@@ -239,7 +239,7 @@
   },
   {
    "codigo": "ID2302",
-   "nombre": "Procesos de manufactura i",
+   "nombre": "Procesos de manufactura I",
    "semestre": 4,
    "creditos": 2,
    "requisitos": [
@@ -261,7 +261,7 @@
   },
   {
    "codigo": "SE1100",
-   "nombre": "Actividad cultural i",
+   "nombre": "Actividad cultural I",
    "semestre": 4,
    "creditos": 0,
    "requisitos": [],
@@ -269,7 +269,7 @@
   },
   {
    "codigo": "CI1230",
-   "nombre": "Inglés i",
+   "nombre": "Inglés I",
    "semestre": 5,
    "creditos": 2,
    "requisitos": [
@@ -290,7 +290,7 @@
   },
   {
    "codigo": "ID3109",
-   "nombre": "Diseño iii",
+   "nombre": "Diseño III",
    "semestre": 5,
    "creditos": 4,
    "requisitos": [
@@ -304,7 +304,7 @@
   },
   {
    "codigo": "ID3110",
-   "nombre": "Diseño iv",
+   "nombre": "Diseño IV",
    "semestre": 5,
    "creditos": 4,
    "requisitos": [
@@ -314,7 +314,7 @@
   },
   {
    "codigo": "ID3303",
-   "nombre": "Procesos de manufactura ii",
+   "nombre": "Procesos de manufactura II",
    "semestre": 5,
    "creditos": 2,
    "requisitos": [
@@ -334,7 +334,7 @@
   },
   {
    "codigo": "SE1200",
-   "nombre": "Actividad deportiva i",
+   "nombre": "Actividad deportiva I",
    "semestre": 5,
    "creditos": 0,
    "requisitos": [],
@@ -342,7 +342,7 @@
   },
   {
    "codigo": "CI1231",
-   "nombre": "Inglés ii",
+   "nombre": "Inglés II",
    "semestre": 6,
    "creditos": 2,
    "requisitos": [
@@ -352,7 +352,7 @@
   },
   {
    "codigo": "ID3111",
-   "nombre": "Diseño v",
+   "nombre": "Diseño V",
    "semestre": 6,
    "creditos": 4,
    "requisitos": [
@@ -363,7 +363,7 @@
   },
   {
    "codigo": "ID3112",
-   "nombre": "Diseño vi",
+   "nombre": "Diseño VI",
    "semestre": 6,
    "creditos": 4,
    "requisitos": [
@@ -395,7 +395,7 @@
   },
   {
    "codigo": "ID3304",
-   "nombre": "Procesos de manufactura iii",
+   "nombre": "Procesos de manufactura III",
    "semestre": 6,
    "creditos": 2,
    "requisitos": [
@@ -451,7 +451,7 @@
   },
   {
    "codigo": "ID4501",
-   "nombre": "Diseño de productos vii",
+   "nombre": "Diseño de productos VII",
    "semestre": 7,
    "creditos": 5,
    "requisitos": [
@@ -462,7 +462,7 @@
   },
   {
    "codigo": "ID4601",
-   "nombre": "Diseño de comunicación visual vii",
+   "nombre": "Diseño de comunicación visual VII",
    "semestre": 7,
    "creditos": 5,
    "requisitos": [
@@ -504,7 +504,7 @@
   },
   {
    "codigo": "ID5513",
-   "nombre": "Curso electivo i",
+   "nombre": "Curso electivo I",
    "semestre": 9,
    "creditos": 3,
    "requisitos": [],
@@ -564,7 +564,7 @@
   },
   {
    "codigo": "ID5514",
-   "nombre": "Curso electivo ii",
+   "nombre": "Curso electivo II",
    "semestre": 10,
    "creditos": 3,
    "requisitos": [],

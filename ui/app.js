@@ -443,7 +443,7 @@ function tablaGrupos(materia, info, e) {
 function renderEstado(e) {
   const fase = FASES[e.fase] ?? e.fase;
   const sim = e.simulacion ? 'simulación' : 'matriculando de verdad';
-  $('#fase').textContent = `${e.activo ? 'Bot activo' : 'Bot detenido'} · ${fase} · ${sim}.${e.ultimoCiclo ? ` Último ciclo: ${hora(e.ultimoCiclo)}.` : ''}`;
+  $('#fase').textContent = `${e.activo ? 'Bot activo' : 'Bot detenido'} · ${fase} · ${sim}.${e.ultimoCiclo ? ` Último ciclo: ${hora(e.ultimoCiclo)}` : ''}`;
   $('#resumen').textContent = `${e.activo ? 'Activo' : 'Detenido'} · ${fase} · ${e.simulacion ? 'Simulación' : 'Real'}`;
   $('#btn-bot').textContent = e.activo ? 'Detener bot' : 'Iniciar bot';
   $('#forzada').hidden = !e.simulacionForzada;
