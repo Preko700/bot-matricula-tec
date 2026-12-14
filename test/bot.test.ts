@@ -62,7 +62,7 @@ function montar(o: { simulacion?: boolean; vigilar?: string[]; notas?: Record<st
   const alea = { v: 0 };
   const estado = { aperturas: 0, cierres: 0, despierto: 0, liberado: 0, falloLogin: false };
   const cfg: Config = {
-    simulacion: o.simulacion ?? true, intervaloSeg: o.intervaloSeg ?? 90, maxCursos: o.maxCursos ?? 3, sede: SEDE, umbralCambio: 1.5,
+    simulacion: o.simulacion ?? true, intervaloSeg: o.intervaloSeg ?? 90, intervaloCitaSeg: 10, maxCursos: o.maxCursos ?? 3, sede: SEDE, umbralCambio: 1.5,
     minResenas: 5, minResenasCurso: 3, aniosResenas: 5, pesoHorario: 1, planes: ['2103'],
     cursos: (o.vigilar ?? ['MA1103']).map((materia) => ({ materia, alias: [] })), horario: {},
   };
@@ -454,4 +454,20 @@ test('la hora de la cita llega en el formato real del sistema (12 h sin a. m./p.
   assert.equal(await m.bot.ciclo(), 15_000);
   m.reloj.t = new Date(2026, 11, 14, 13, 29, 59).getTime();
   assert.equal(await m.bot.ciclo(), 3_000);
+});
+
+test('durante la cita se revisa cada 10 s (con la variación); fuera de ella, el intervalo normal', async () => {
+  const m = conCursos();
+  m.srv.grupos.MA1103 = [raw(1, 0), raw(2, 0)];
+  m.srv.grupos.FI1102 = [raw(1, 0)];
+  m.srv.cita = { ID_CITA: 5, FECHA: '2026-12-14T08:00:30', TIEMPO_USO: 20 };
+  await m.bot.ciclo(); // la cita aún no empieza: se guarda su hora y su duración
+  m.srv.cita = 'True';
+  m.reloj.t += 40_000; // 08:00:40, dentro de la cita
+  assert.equal(await m.bot.ciclo(), 10_000);
+  m.alea.v = 1;
+  assert.equal(await m.bot.ciclo(), 12_000);
+  m.alea.v = 0;
+  m.reloj.t += 22 * 60_000; // 08:22:40: la cita (20 min + 2 de margen, desde 08:00:30) ya terminó
+  assert.equal(await m.bot.ciclo(), 90_000);
 });

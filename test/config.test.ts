@@ -71,3 +71,10 @@ test('guardarConfig y leerConfig dan lo mismo; un archivo roto explica dónde es
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('intervaloCitaSeg: por defecto 10, mínimo 5, y una config vieja sin ese campo sigue siendo válida', () => {
+  assert.equal(def.intervaloCitaSeg, 10);
+  assert.equal(campoDe({ ...def, intervaloCitaSeg: 2 }), 'intervaloCitaSeg');
+  const { intervaloCitaSeg: _, ...vieja } = def;
+  assert.equal(validarConfig(vieja).intervaloCitaSeg, 10);
+});

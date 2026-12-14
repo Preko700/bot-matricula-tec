@@ -13,7 +13,7 @@ const FASES = {
   vigilando: 'Vigilando cupos',
   pausado: 'En pausa: reintentando el inicio de sesión',
 };
-const CAMPOS_REGLAS = ['maxCursos', 'intervaloSeg', 'umbralCambio', 'minResenas', 'minResenasCurso', 'aniosResenas', 'pesoHorario'];
+const CAMPOS_REGLAS = ['maxCursos', 'intervaloSeg', 'intervaloCitaSeg', 'umbralCambio', 'minResenas', 'minResenasCurso', 'aniosResenas', 'pesoHorario'];
 
 let cfg;
 let planes = [];

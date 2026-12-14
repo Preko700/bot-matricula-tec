@@ -8,6 +8,7 @@ export const SEDE = 'CAMPUS TECNOLOGICO CENTRAL CARTAGO';
 export const CONFIG_POR_DEFECTO: Config = {
   simulacion: true,
   intervaloSeg: 90,
+  intervaloCitaSeg: 10,
   maxCursos: 3,
   sede: SEDE,
   umbralCambio: 1.5,
@@ -77,6 +78,7 @@ export function validarConfig(entrada: unknown): Config {
   return {
     simulacion: x.simulacion,
     intervaloSeg: numero(x, 'intervaloSeg', 60, 3600),
+    intervaloCitaSeg: x.intervaloCitaSeg === undefined ? 10 : numero(x, 'intervaloCitaSeg', 5, 3600), // opcional: las config viejas no lo traen
     maxCursos: numero(x, 'maxCursos', 1, 10, true),
     sede: SEDE,
     umbralCambio: numero(x, 'umbralCambio', 0, 10),

@@ -7,6 +7,7 @@ export type CursoMat = { materia: string; nombre: string; creditos: number; grup
 export type Config = {
   simulacion: boolean;
   intervaloSeg: number;
+  intervaloCitaSeg: number; // cada cuánto revisa mientras dura tu cita
   maxCursos: number;
   sede: string;
   umbralCambio: number;

@@ -262,7 +262,14 @@ export function crearBot(deps: Deps) {
   async function ciclo(): Promise<number> {
     const mia = gen;
     const cfg = deps.cfg();
-    const espera = () => Math.round(Math.max(60, cfg.intervaloSeg) * 1000 * (1 + 0.2 * alea()));
+    // Durante la cita (conocida: hora de inicio + duración) se revisa mucho más seguido; fuera de ella, nunca menos de 60 s.
+    const enCita = () => {
+      if (!e.citaHora) return false;
+      const ini = Date.parse(e.citaHora);
+      const ahoraMs = ahora().getTime();
+      return ahoraMs >= ini - 5_000 && ahoraMs <= ini + ((e.citaMinutos ?? 20) + 2) * MIN;
+    };
+    const espera = () => Math.round((enCita() ? Math.max(5, cfg.intervaloCitaSeg) : Math.max(60, cfg.intervaloSeg)) * 1000 * (1 + 0.2 * alea()));
     e.ultimoCiclo = ahora().toISOString();
 
     if (!sesion) {

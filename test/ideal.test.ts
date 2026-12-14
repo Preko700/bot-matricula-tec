@@ -9,7 +9,7 @@ const SEDE = 'CAMPUS TECNOLOGICO CENTRAL CARTAGO';
 const s = (dia: Dia, inicio: string, fin: string): Sesion => ({ dia, inicio, fin });
 const g = (materia: string, grupo: number, sesiones: Sesion[], o: Partial<Grupo> = {}): Grupo => ({ materia, grupo, sede: SEDE, cupo: 40, profesores: ['Prof Uno'], sesiones, ...o });
 const cfgDe = (vigilar: string[], o: Partial<Config> = {}): Config => ({
-  simulacion: true, intervaloSeg: 90, maxCursos: 3, sede: SEDE, umbralCambio: 1.5, minResenas: 5, minResenasCurso: 3, aniosResenas: 5,
+  simulacion: true, intervaloSeg: 90, intervaloCitaSeg: 10, maxCursos: 3, sede: SEDE, umbralCambio: 1.5, minResenas: 5, minResenasCurso: 3, aniosResenas: 5,
   pesoHorario: 1, planes: ['2103'], cursos: vigilar.map((materia) => ({ materia, alias: [] })), horario: {}, ...o,
 });
 const notas = (o: Record<string, number>) => (x: Grupo): Nota => (`${x.materia}#${x.grupo}` in o ? { nota: o[`${x.materia}#${x.grupo}`]!, resenas: 30 } : { nota: null, resenas: 0 });

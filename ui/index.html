@@ -107,6 +107,12 @@
           <p id="err-intervaloSeg" class="error" hidden></p>
         </div>
         <div class="campo">
+          <label for="cfg-intervaloCitaSeg">Segundos entre revisiones durante tu cita</label>
+          <input id="cfg-intervaloCitaSeg" name="intervaloCitaSeg" type="number" min="5" max="3600" step="1" aria-describedby="ayuda-intervaloCitaSeg err-intervaloCitaSeg">
+          <p id="ayuda-intervaloCitaSeg" class="ayuda">Solo mientras dura tu cita de matrícula. Más seguido agarra antes un cupo que se libera, pero consulta más al sistema del TEC.</p>
+          <p id="err-intervaloCitaSeg" class="error" hidden></p>
+        </div>
+        <div class="campo">
           <label for="cfg-umbralCambio">Mejora mínima para cambiarte de grupo</label>
           <input id="cfg-umbralCambio" name="umbralCambio" type="number" min="0" max="10" step="0.1" aria-describedby="ayuda-umbralCambio err-umbralCambio">
           <p id="ayuda-umbralCambio" class="ayuda">Puntos sobre 10. Solo te cambia si el grupo nuevo puntúa al menos esto más que el tuyo.</p>

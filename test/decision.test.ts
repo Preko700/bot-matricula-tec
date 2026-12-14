@@ -17,7 +17,7 @@ const mapa = (...gs: Grupo[]): Map<string, Grupo[]> => {
 };
 const cur = (materia: string, grupoActual = 0): CursoMat => ({ materia, nombre: materia, creditos: 3, grupoActual });
 const cfgDe = (vigilar: string[], o: Partial<Config> = {}): Config => ({
-  simulacion: true, intervaloSeg: 90, maxCursos: 3, sede: SEDE, umbralCambio: 1.5, minResenas: 5, minResenasCurso: 3,
+  simulacion: true, intervaloSeg: 90, intervaloCitaSeg: 10, maxCursos: 3, sede: SEDE, umbralCambio: 1.5, minResenas: 5, minResenasCurso: 3,
   aniosResenas: 5, pesoHorario: 1, planes: ['2103'], cursos: vigilar.map((materia) => ({ materia, alias: [] })), horario: {}, ...o,
 });
 // notas por "MATERIA#grupo": número (con 20 reseñas), [nota, reseñas] o null (sin dato).
