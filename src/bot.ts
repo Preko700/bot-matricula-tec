@@ -292,6 +292,11 @@ export function crearBot(deps: Deps) {
   return {
     ciclo,
     detener,
+    // El usuario confirmó (apagó la simulación): se levanta el bloqueo que dejó una alerta.
+    permitirAcciones() {
+      e.simulacionForzada = false;
+      ultimaSim = '';
+    },
     iniciar() {
       if (e.activo) return;
       e.activo = true;

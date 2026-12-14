@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bot de matrícula TEC</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header>
+    <h1>Bot de matrícula TEC</h1>
+    <p id="resumen" class="resumen">Cargando…</p>
+    <button type="button" id="tema" aria-pressed="false">Tema oscuro</button>
+  </header>
+
+  <nav aria-label="Secciones">
+    <div role="tablist" aria-label="Secciones del bot" id="tabs">
+      <button type="button" role="tab" id="tab-planes" aria-controls="panel-planes" aria-selected="true">Planes y cursos</button>
+      <button type="button" role="tab" id="tab-reglas" aria-controls="panel-reglas" aria-selected="false" tabindex="-1">Reglas</button>
+      <button type="button" role="tab" id="tab-estado" aria-controls="panel-estado" aria-selected="false" tabindex="-1">Estado</button>
+    </div>
+  </nav>
+
+  <main id="contenido" tabindex="-1">
+    <p id="guardado" class="guardado" role="status"></p>
+
+    <section role="tabpanel" id="panel-planes" aria-labelledby="tab-planes">
+      <h2>Planes y cursos</h2>
+      <p>Marca los cursos que quieres que el bot vigile y ordénalos por prioridad. Si dos cursos chocan de horario, gana el de mayor prioridad.</p>
+
+      <fieldset id="planes-usar">
+        <legend>Planes que sigues</legend>
+        <div id="planes-checks"></div>
+      </fieldset>
+
+      <div class="campo">
+        <label for="plan">Plan para elegir cursos</label>
+        <select id="plan"></select>
+      </div>
+
+      <p id="aviso-coreq" class="aviso" role="status" hidden></p>
+      <div id="cursos-plan"></div>
+
+      <h3 id="h-prioridad" tabindex="-1">Cursos que vigila el bot, de mayor a menor prioridad</h3>
+      <p id="creditos"></p>
+      <p id="vacio-prioridad">Todavía no marcaste ningún curso.</p>
+      <ol id="prioridad" aria-labelledby="h-prioridad"></ol>
+    </section>
+
+    <section role="tabpanel" id="panel-reglas" aria-labelledby="tab-reglas" hidden>
+      <h2>Reglas</h2>
+      <p>Sede: Campus Tecnológico Central Cartago. Es fija: el bot nunca toma grupos de otras sedes.</p>
+
+      <form id="form-reglas" novalidate>
+        <div class="campo">
+          <label for="cfg-maxCursos">Máximo de cursos a llevar</label>
+          <input id="cfg-maxCursos" name="maxCursos" type="number" min="1" max="10" step="1" aria-describedby="ayuda-maxCursos err-maxCursos">
+          <p id="ayuda-maxCursos" class="ayuda">Cuenta todos los cursos matriculados, también los que el bot no vigila.</p>
+          <p id="err-maxCursos" class="error" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="cfg-intervaloSeg">Segundos entre revisiones de cupos</label>
+          <input id="cfg-intervaloSeg" name="intervaloSeg" type="number" min="60" max="3600" step="1" aria-describedby="ayuda-intervaloSeg err-intervaloSeg">
+          <p id="ayuda-intervaloSeg" class="ayuda">Mínimo 60 para no saturar el sistema. El bot le suma al azar hasta un 20 %.</p>
+          <p id="err-intervaloSeg" class="error" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="cfg-umbralCambio">Mejora mínima para cambiarte de grupo</label>
+          <input id="cfg-umbralCambio" name="umbralCambio" type="number" min="0" max="10" step="0.1" aria-describedby="ayuda-umbralCambio err-umbralCambio">
+          <p id="ayuda-umbralCambio" class="ayuda">Puntos sobre 10. Solo te cambia si el grupo nuevo puntúa al menos esto más que el tuyo.</p>
+          <p id="err-umbralCambio" class="error" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="cfg-minResenas">Reseñas mínimas para confiar en una nota al cambiar de grupo</label>
+          <input id="cfg-minResenas" name="minResenas" type="number" min="0" max="1000" step="1" aria-describedby="err-minResenas">
+          <p id="err-minResenas" class="error" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="cfg-minResenasCurso">Reseñas mínimas para usar la nota del profesor en un curso específico</label>
+          <input id="cfg-minResenasCurso" name="minResenasCurso" type="number" min="0" max="1000" step="1" aria-describedby="ayuda-minResenasCurso err-minResenasCurso">
+          <p id="ayuda-minResenasCurso" class="ayuda">Con menos reseñas de ese curso se usa su nota general.</p>
+          <p id="err-minResenasCurso" class="error" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="cfg-aniosResenas">Años de reseñas que cuentan en la nota por curso</label>
+          <input id="cfg-aniosResenas" name="aniosResenas" type="number" min="1" max="30" step="1" aria-describedby="err-aniosResenas">
+          <p id="err-aniosResenas" class="error" hidden></p>
+        </div>
+        <div class="campo">
+          <label for="cfg-pesoHorario">Peso de las horas preferidas en el puntaje</label>
+          <input id="cfg-pesoHorario" name="pesoHorario" type="number" min="0" max="5" step="0.1" aria-describedby="ayuda-pesoHorario err-pesoHorario">
+          <p id="ayuda-pesoHorario" class="ayuda">Se suma a la nota del profesor: fracción de horas preferidas × este peso.</p>
+          <p id="err-pesoHorario" class="error" hidden></p>
+        </div>
+        <button type="submit" class="primario">Guardar reglas</button>
+      </form>
+
+      <h3 id="h-horario">Horario</h3>
+      <p id="leyenda">Cada celda es una hora de inicio. “Preferido” suma puntos al grupo; “Bloqueado” nunca se elige. Usa las flechas para moverte y Espacio o Enter para cambiar el estado.</p>
+
+      <fieldset class="rapida">
+        <legend>Aplicación rápida</legend>
+        <div class="campo">
+          <label for="rap-dia">Día</label>
+          <select id="rap-dia"></select>
+        </div>
+        <div class="campo">
+          <label for="rap-desde">Desde las</label>
+          <select id="rap-desde"></select>
+        </div>
+        <div class="campo">
+          <label for="rap-hasta">Hasta las</label>
+          <select id="rap-hasta"></select>
+        </div>
+        <div class="campo">
+          <label for="rap-estado">Marcar como</label>
+          <select id="rap-estado">
+            <option value="pref">Preferido</option>
+            <option value="bloq">Bloqueado</option>
+            <option value="neutral">Neutral</option>
+          </select>
+        </div>
+        <button type="button" id="rap-aplicar">Aplicar</button>
+      </fieldset>
+
+      <div class="scroll">
+        <table id="rejilla" role="grid" aria-describedby="leyenda">
+          <caption>Horario preferido y bloqueado, por hora de inicio</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-estado" aria-labelledby="tab-estado" hidden>
+      <h2>Estado</h2>
+      <p id="fase"></p>
+      <p id="cita" hidden></p>
+      <p id="forzada" class="aviso" hidden>El bot pasó a simulación por una alerta. Revisa tu matrícula en el sistema del TEC y, cuando estés listo, apaga la simulación otra vez.</p>
+
+      <div class="controles">
+        <button type="button" id="btn-bot" class="primario">Iniciar bot</button>
+        <label class="check"><input type="checkbox" id="chk-sim" checked> Modo simulación (el bot decide y avisa, pero no matricula)</label>
+      </div>
+
+      <h3>Cursos vigilados</h3>
+      <div id="grupos"></div>
+
+      <h3>Últimos eventos</h3>
+      <ol id="eventos" class="eventos"></ol>
+    </section>
+
+    <div id="anuncios" class="solo-lectores" aria-live="polite" aria-atomic="true"></div>
+    <div id="alertas" class="solo-lectores" role="alert"></div>
+  </main>
+
+  <dialog id="dlg-real" aria-labelledby="dlg-titulo" aria-describedby="dlg-desc">
+    <h2 id="dlg-titulo">¿Dejar que el bot matricule de verdad?</h2>
+    <p id="dlg-desc">Al apagar la simulación, el bot empieza a matricularte y a cambiarte de grupo en el Sistema de Matrícula del TEC sin pedirte confirmación. Puedes detenerlo en cualquier momento.</p>
+    <div class="acciones">
+      <button type="button" id="dlg-real-cancel" autofocus>Cancelar</button>
+      <button type="button" id="dlg-real-ok" class="primario">Sí, apagar la simulación</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

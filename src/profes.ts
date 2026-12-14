@@ -80,6 +80,35 @@ export function crearIndice(listas: ProfeMP[][]): (nombreMatricula: string) => P
   };
 }
 
+// Las 4 listas de escuelas, con caché en disco (7 días). Si no hay red, se usa la caché aunque esté vencida.
+export async function cargarListas(
+  ruta: string,
+  fetchTexto: (url: string) => Promise<string>,
+  opts: { ttlDias?: number; esperaMs?: number; ahora?: () => number; urls?: string[] } = {},
+): Promise<ProfeMP[][]> {
+  const ahora = opts.ahora ?? Date.now;
+  let cache: { t: number; listas: ProfeMP[][] } | null = null;
+  try {
+    cache = JSON.parse(readFileSync(ruta, 'utf8'));
+  } catch {
+    // sin caché
+  }
+  if (cache && ahora() - cache.t <= (opts.ttlDias ?? 7) * 24 * 3600 * 1000) return cache.listas;
+  try {
+    const listas: ProfeMP[][] = [];
+    for (const url of opts.urls ?? ESCUELAS_TEC) {
+      if (listas.length && (opts.esperaMs ?? 1000)) await dormir(opts.esperaMs ?? 1000);
+      listas.push(parsearEscuela(await fetchTexto(url)));
+    }
+    await mkdir(dirname(ruta), { recursive: true });
+    await writeFile(ruta, JSON.stringify({ t: ahora(), listas }));
+    return listas;
+  } catch (e) {
+    if (cache) return cache.listas;
+    throw e;
+  }
+}
+
 const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const decodificar = (s: string): string =>
   s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (t, e: string) => {
