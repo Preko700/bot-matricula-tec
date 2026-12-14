@@ -13,6 +13,8 @@ export function estadoDemo(): Estado {
     activo: true,
     fase: 'vigilando',
     simulacionForzada: false,
+    citaHora: '2026-12-14T19:30:00.000Z',
+    citaMinutos: 20,
     cursos: [
       { materia: 'MA1103', nombre: 'Cálculo y álgebra lineal', creditos: 4, grupoActual: 0 },
       { materia: 'FI1102', nombre: 'Física general II', creditos: 3, grupoActual: 2 },

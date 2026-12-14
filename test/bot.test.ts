@@ -442,3 +442,16 @@ test('si la cita se apaga y vuelve a abrirse, hay otra ráfaga', async () => {
   await m.bot.ciclo();
   assert.equal(cuenta(m.srv, 'AgregarMatricula:'), 2);
 });
+
+test('la hora de la cita llega en el formato real del sistema (12 h sin a. m./p. m.): 01:30 es la 1:30 de la tarde', async () => {
+  const m = conCursos();
+  m.reloj.t = new Date(2026, 11, 14, 12, 36, 0).getTime();
+  m.srv.cita = { ID_CITA: 4591217, FECHA: '12/14/2026 01:30:00', TIEMPO_USO: 20 };
+  assert.equal(await m.bot.ciclo(), 300_000, 'faltan 54 min: no es "ya pasó"');
+  assert.equal(m.bot.estado().citaHora, new Date(2026, 11, 14, 13, 30, 0).toISOString());
+  assert.equal(m.bot.estado().citaMinutos, 20);
+  m.reloj.t = new Date(2026, 11, 14, 13, 29, 30).getTime();
+  assert.equal(await m.bot.ciclo(), 15_000);
+  m.reloj.t = new Date(2026, 11, 14, 13, 29, 59).getTime();
+  assert.equal(await m.bot.ciclo(), 3_000);
+});

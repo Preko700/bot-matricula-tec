@@ -450,8 +450,11 @@ function renderEstado(e) {
   const dlg = $('#dlg-real');
   if (!dlg.open) $('#chk-sim').checked = e.simulacion;
   const cita = $('#cita');
-  cita.hidden = !e.cita?.FECHA;
-  if (e.cita?.FECHA) cita.textContent = `Tu cita de matrícula: ${new Date(e.cita.FECHA).toLocaleString('es-CR')}.`;
+  cita.hidden = !e.citaHora;
+  if (e.citaHora) {
+    const dura = e.citaMinutos ? `, dura ${e.citaMinutos} minutos` : '';
+    cita.textContent = `Tu cita de matrícula: ${new Date(e.citaHora).toLocaleString('es-CR', { dateStyle: 'full', timeStyle: 'short' })}${dura}.`;
+  }
 
   const materias = [...new Set([...cfg.cursos.map((c) => c.materia), ...e.cursos.filter((c) => c.grupoActual > 0).map((c) => c.materia)])];
   $('#grupos').replaceChildren(...(materias.length ? materias.map((m) => tablaGrupos(m, cursoPlan(m), e)) : [h('p', {}, 'No hay cursos vigilados todavía.')]));

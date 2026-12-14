@@ -2,6 +2,7 @@ import { aplicarAgregar, decidir, evaluar, planRafaga } from './decision.ts';
 import type { Accion, Config, CursoMat, Evaluado, Grupo } from './decision.ts';
 import { crearCliente, SesionExpirada } from './matricula.ts';
 import type { ClienteMatricula, Post } from './matricula.ts';
+import { fechaTEC } from './fecha.ts';
 import type { Nota } from './profes.ts';
 
 export type Fase = 'detenido' | 'fuera de periodo' | 'esperando cita' | 'vigilando' | 'pausado';
@@ -11,6 +12,8 @@ export type Estado = {
   fase: Fase;
   simulacionForzada: boolean;
   cita?: object;
+  citaHora?: string; // inicio de la cita (ISO), ya interpretado
+  citaMinutos?: number; // cuánto dura la cita
   cursos: CursoMat[];
   grupos: Record<string, Evaluado[]>;
   eventos: Evento[];
@@ -92,7 +95,7 @@ export function crearBot(deps: Deps) {
 
   // Cada cuánto mirar mientras llega la cita: lejos, de a poco; en los últimos 2 minutos cada 15 s, despertando justo después de la hora.
   function esperaCita(info?: object): number {
-    const t = Date.parse(String((info as { FECHA?: string } | undefined)?.FECHA ?? ''));
+    const t = fechaTEC((info as { FECHA?: string } | undefined)?.FECHA);
     if (!Number.isFinite(t)) return 5 * MIN;
     const falta = t - ahora().getTime();
     if (falta > 15 * MIN) return 5 * MIN;
@@ -313,6 +316,11 @@ export function crearBot(deps: Deps) {
       );
       const cita = await cli.citaActiva();
       e.cita = cita.info;
+      const datos = cita.info as { FECHA?: string; TIEMPO_USO?: number } | undefined;
+      if (datos?.FECHA && Number.isFinite(fechaTEC(datos.FECHA))) {
+        e.citaHora = new Date(fechaTEC(datos.FECHA)).toISOString();
+        e.citaMinutos = Number(datos.TIEMPO_USO) || undefined;
+      }
       if (!cita.activa) {
         e.fase = 'esperando cita';
         fallos = 0;

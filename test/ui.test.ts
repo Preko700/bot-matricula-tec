@@ -347,6 +347,7 @@ test('el estado muestra los grupos con el motivo en texto y el botón del bot fu
   const p = await abrir();
   try {
     await tab(p, 'Estado');
+    assert.match((await p.locator('#cita').textContent())!, /Tu cita de matrícula: .*dura 20 minutos/);
     const tabla = p.locator('table', { has: p.locator('caption', { hasText: 'MA1103' }) });
     assert.match((await tabla.textContent())!, /sin cupo/);
     assert.match((await tabla.textContent())!, /otra sede/);
