@@ -1,0 +1,633 @@
+{
+ "codigo": "1320",
+ "nombre": "Bachillerato en Ingeniería Electromecánica",
+ "cursos": [
+  {
+   "codigo": "CI0205",
+   "nombre": "Prueba avanzada inglés",
+   "semestre": 0,
+   "creditos": 0,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "MA0101",
+   "nombre": "Matemática general",
+   "semestre": 0,
+   "creditos": 2,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CI1106",
+   "nombre": "Comunicación escrita",
+   "semestre": 1,
+   "creditos": 2,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0107",
+   "nombre": "Dibujo técnico",
+   "semestre": 1,
+   "creditos": 3,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0108",
+   "nombre": "Introducción a la ingeniería electromecánica",
+   "semestre": 1,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "FI1101",
+   "nombre": "Física general i",
+   "semestre": 1,
+   "creditos": 3,
+   "requisitos": [],
+   "correquisitos": [
+    "MA1102"
+   ]
+  },
+  {
+   "codigo": "FI1201",
+   "nombre": "Laboratorio física general i",
+   "semestre": 1,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "FI1101"
+   ]
+  },
+  {
+   "codigo": "MA1102",
+   "nombre": "Cálculo diferencial e integral",
+   "semestre": 1,
+   "creditos": 4,
+   "requisitos": [
+    "MA0101"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "QU1902",
+   "nombre": "Fundamentos de química",
+   "semestre": 1,
+   "creditos": 4,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CA0205",
+   "nombre": "Introducción a la arquitectura de computadoras",
+   "semestre": 2,
+   "creditos": 2,
+   "requisitos": [
+    "EE0108"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CI1107",
+   "nombre": "Comunicación oral",
+   "semestre": 2,
+   "creditos": 1,
+   "requisitos": [
+    "CI1106"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CS1502",
+   "nombre": "Introducción a la técnica ciencia y tecnología",
+   "semestre": 2,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "CS2303"
+   ]
+  },
+  {
+   "codigo": "CS2303",
+   "nombre": "Relaciones laborales",
+   "semestre": 2,
+   "creditos": 2,
+   "requisitos": [
+    "EE0108"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0207",
+   "nombre": "Estática",
+   "semestre": 2,
+   "creditos": 3,
+   "requisitos": [
+    "EE0107",
+    "FI1101"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "FI1102",
+   "nombre": "Física general ii",
+   "semestre": 2,
+   "creditos": 3,
+   "requisitos": [
+    "FI1101",
+    "MA1102"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "FI1202",
+   "nombre": "Laboratorio física general ii",
+   "semestre": 2,
+   "creditos": 1,
+   "requisitos": [
+    "FI1201"
+   ],
+   "correquisitos": [
+    "FI1102"
+   ]
+  },
+  {
+   "codigo": "MA1103",
+   "nombre": "Cálculo y álgebra lineal",
+   "semestre": 2,
+   "creditos": 4,
+   "requisitos": [
+    "MA1102"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CS3404",
+   "nombre": "Seminario de ética para la ingeniería",
+   "semestre": 3,
+   "creditos": 2,
+   "requisitos": [
+    "CS1502"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0303",
+   "nombre": "Análisis de circuitos i",
+   "semestre": 3,
+   "creditos": 3,
+   "requisitos": [
+    "FI1102",
+    "FI1202"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0304",
+   "nombre": "Laboratorio de circuitos i",
+   "semestre": 3,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0303"
+   ]
+  },
+  {
+   "codigo": "EE0305",
+   "nombre": "Transductores",
+   "semestre": 3,
+   "creditos": 2,
+   "requisitos": [
+    "CA0205"
+   ],
+   "correquisitos": [
+    "EE0304"
+   ]
+  },
+  {
+   "codigo": "EE0307",
+   "nombre": "Dinámica",
+   "semestre": 3,
+   "creditos": 3,
+   "requisitos": [
+    "EE0207"
+   ],
+   "correquisitos": [
+    "MA2105"
+   ]
+  },
+  {
+   "codigo": "FH1000",
+   "nombre": "Centros de formación humanística",
+   "semestre": 3,
+   "creditos": 0,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "FI2103",
+   "nombre": "Física general iii",
+   "semestre": 3,
+   "creditos": 3,
+   "requisitos": [
+    "FI1101",
+    "MA1102"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "MA2105",
+   "nombre": "Ecuaciones diferenciales",
+   "semestre": 3,
+   "creditos": 4,
+   "requisitos": [
+    "MA1103"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "SE1100",
+   "nombre": "Actividad cultural i",
+   "semestre": 3,
+   "creditos": 0,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CM3207",
+   "nombre": "Métodos numéricos para ingeniería",
+   "semestre": 4,
+   "creditos": 3,
+   "requisitos": [
+    "MA2105"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CS4402",
+   "nombre": "Seminario de estudios costarricenses",
+   "semestre": 4,
+   "creditos": 2,
+   "requisitos": [
+    "CS3404"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0403",
+   "nombre": "Análisis de circuitos ii",
+   "semestre": 4,
+   "creditos": 3,
+   "requisitos": [
+    "EE0303",
+    "EE0304"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0404",
+   "nombre": "Laboratorio de circuitos ii",
+   "semestre": 4,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0403"
+   ]
+  },
+  {
+   "codigo": "EE0405",
+   "nombre": "Instrumentación",
+   "semestre": 4,
+   "creditos": 2,
+   "requisitos": [
+    "EE0305"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0407",
+   "nombre": "Termodinámica",
+   "semestre": 4,
+   "creditos": 3,
+   "requisitos": [
+    "FI2103"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "MA2104",
+   "nombre": "Cálculo superior",
+   "semestre": 4,
+   "creditos": 4,
+   "requisitos": [
+    "MA1103"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "SE1200",
+   "nombre": "Actividad deportiva i",
+   "semestre": 4,
+   "creditos": 0,
+   "requisitos": [],
+   "correquisitos": []
+  },
+  {
+   "codigo": "AE4208",
+   "nombre": "Desarrollo de emprendedores",
+   "semestre": 5,
+   "creditos": 4,
+   "requisitos": [
+    "CS4402"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0503",
+   "nombre": "Sistemas analógicos",
+   "semestre": 5,
+   "creditos": 2,
+   "requisitos": [
+    "EE0303"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0504",
+   "nombre": "Modelado y simulación de sistemas",
+   "semestre": 5,
+   "creditos": 3,
+   "requisitos": [
+    "EE0307",
+    "EE0405"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0507",
+   "nombre": "Manufactura",
+   "semestre": 5,
+   "creditos": 2,
+   "requisitos": [
+    "EE0307"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0508",
+   "nombre": "Laboratorio de manufactura",
+   "semestre": 5,
+   "creditos": 2,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0507"
+   ]
+  },
+  {
+   "codigo": "ME2208",
+   "nombre": "Ciencias de los materiales",
+   "semestre": 5,
+   "creditos": 3,
+   "requisitos": [
+    "FI1102",
+    "QU1902"
+   ],
+   "correquisitos": [
+    "EE0507"
+   ]
+  },
+  {
+   "codigo": "PI0502",
+   "nombre": "Estadística aplicada",
+   "semestre": 5,
+   "creditos": 2,
+   "requisitos": [
+    "MA2104"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CI3202",
+   "nombre": "Inglés para mecatrónica",
+   "semestre": 6,
+   "creditos": 1,
+   "requisitos": [
+    "CI0205"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "CM4108",
+   "nombre": "Transferencia de calor",
+   "semestre": 6,
+   "creditos": 3,
+   "requisitos": [
+    "EE0407",
+    "ME2208"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0602",
+   "nombre": "Fiabilidad y disponibilidad de sistemas electromecánicos",
+   "semestre": 6,
+   "creditos": 2,
+   "requisitos": [
+    "PI0502"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0604",
+   "nombre": "Sistemas digitales",
+   "semestre": 6,
+   "creditos": 2,
+   "requisitos": [
+    "EE0503"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0605",
+   "nombre": "Resistencia de materiales",
+   "semestre": 6,
+   "creditos": 3,
+   "requisitos": [
+    "ME2208"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0607",
+   "nombre": "Mecánica de fluidos",
+   "semestre": 6,
+   "creditos": 3,
+   "requisitos": [
+    "EE0504",
+    "MA2105"
+   ],
+   "correquisitos": [
+    "CM4108"
+   ]
+  },
+  {
+   "codigo": "EE0608",
+   "nombre": "Laboratorio de mecánica de fluidos",
+   "semestre": 6,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0607"
+   ]
+  },
+  {
+   "codigo": "EE0609",
+   "nombre": "Dibujo industrial",
+   "semestre": 6,
+   "creditos": 3,
+   "requisitos": [
+    "EE0508"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0701",
+   "nombre": "Administración de proyectos",
+   "semestre": 7,
+   "creditos": 2,
+   "requisitos": [
+    "AE4208",
+    "EE0602"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0702",
+   "nombre": "Máquinas eléctricas i",
+   "semestre": 7,
+   "creditos": 3,
+   "requisitos": [
+    "EE0403"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0703",
+   "nombre": "Laboratorio de máquinas eléctricas i",
+   "semestre": 7,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0702"
+   ]
+  },
+  {
+   "codigo": "EE0704",
+   "nombre": "Control automático",
+   "semestre": 7,
+   "creditos": 3,
+   "requisitos": [
+    "EE0503",
+    "EE0504"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0705",
+   "nombre": "Microcontroladores",
+   "semestre": 7,
+   "creditos": 2,
+   "requisitos": [
+    "EE0604"
+   ],
+   "correquisitos": [
+    "EE0704"
+   ]
+  },
+  {
+   "codigo": "EE0706",
+   "nombre": "Elementos de máquinas",
+   "semestre": 7,
+   "creditos": 3,
+   "requisitos": [
+    "EE0605",
+    "EE0609"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0707",
+   "nombre": "Sistemas térmicos",
+   "semestre": 7,
+   "creditos": 3,
+   "requisitos": [
+    "EE0607",
+    "EE0609"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0708",
+   "nombre": "Laboratorio de sistemas térmicos",
+   "semestre": 7,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0707"
+   ]
+  },
+  {
+   "codigo": "EE0802",
+   "nombre": "Máquinas eléctricas ii",
+   "semestre": 8,
+   "creditos": 3,
+   "requisitos": [
+    "EE0702",
+    "EE0703"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0803",
+   "nombre": "Laboratorio de máquinas eléctricas ii",
+   "semestre": 8,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0802"
+   ]
+  },
+  {
+   "codigo": "EE0804",
+   "nombre": "Control por eventos discretos",
+   "semestre": 8,
+   "creditos": 3,
+   "requisitos": [
+    "EE0704",
+    "EE0705"
+   ],
+   "correquisitos": []
+  },
+  {
+   "codigo": "EE0805",
+   "nombre": "Laboratorio de control",
+   "semestre": 8,
+   "creditos": 1,
+   "requisitos": [],
+   "correquisitos": [
+    "EE0804"
+   ]
+  },
+  {
+   "codigo": "SE1400",
+   "nombre": "Actividad cultural-deportiva",
+   "semestre": 8,
+   "creditos": 0,
+   "requisitos": [],
+   "correquisitos": []
+  }
+ ]
+}
