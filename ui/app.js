@@ -530,6 +530,219 @@ function iniciarEstado() {
   });
 }
 
+// ---------- preparar: TEC Digital, guía de horarios, horario ideal, importar plan ----------
+let td = null;
+let guiaAntes = null;
+let periodosCargados = false;
+let escuelasCargadas = false;
+let vigilando = false;
+
+const mins = (t) => {
+  const [a, b] = t.split(':');
+  return Number(a) * 60 + Number(b);
+};
+const fechaCorta = (iso) => new Date(iso).toLocaleDateString('es-CR');
+
+function textoGuia(g) {
+  if (g.fase === 'descargando') return `Descargando la guía de ${g.periodo}: ${g.hecho} de ${g.total || '…'} unidades.`;
+  if (g.fase === 'lista') {
+    const fallas = g.fallidas?.length ? ` No se pudieron leer ${g.fallidas.length} unidades.` : '';
+    return `Guía de ${g.periodo} lista: ${g.grupos} grupos${g.fecha ? `, descargada el ${fechaCorta(g.fecha)}` : ''}.${fallas}`;
+  }
+  if (g.fase === 'error') return `La descarga falló: ${g.error}`;
+  return 'Todavía no hay una guía cargada.';
+}
+
+async function cargarListasTD() {
+  if (!periodosCargados) {
+    try {
+      const periodos = await api('/api/tecdigital/periodos');
+      $('#td-periodo').replaceChildren(...periodos.map((x) => h('option', { value: x.key }, x.nombre)));
+      const semestre = periodos.filter((x) => x.key.includes('_S_')).sort((x, y) => y.key.localeCompare(x.key))[0]; // el semestre más reciente
+      if (semestre) $('#td-periodo').value = semestre.key;
+      periodosCargados = true;
+    } catch (e) {
+      $('#td-estado').textContent = `No pude leer los periodos: ${e.message}`;
+    }
+  }
+  if (!escuelasCargadas) {
+    try {
+      const escuelas = await api('/api/tecdigital/escuelas');
+      $('#imp-escuela').replaceChildren(h('option', { value: '' }, 'Elige una escuela'), ...escuelas.map((x) => h('option', { value: x.valor }, x.nombre)));
+      escuelasCargadas = true;
+    } catch (e) {
+      $('#imp-estado').textContent = `No pude leer las escuelas: ${e.message}`;
+    }
+  }
+}
+
+async function refrescarTD() {
+  let t;
+  try {
+    t = await api('/api/tecdigital/estado');
+  } catch {
+    return; // sin módulo de TEC Digital
+  }
+  const antes = td;
+  td = t;
+  $('#td-estado').textContent = !t.abierto ? 'TEC Digital sin abrir.' : t.listo ? 'Sesión de TEC Digital lista.' : 'Esperando que inicies sesión en la ventana de TEC Digital…';
+  if (t.listo && !antes?.listo) {
+    if (antes) anunciar('Sesión de TEC Digital lista.');
+    cargarListasTD();
+  }
+  const g = t.guia;
+  $('#guia-estado').textContent = textoGuia(g);
+  const prog = $('#guia-progreso');
+  prog.hidden = g.fase !== 'descargando';
+  if (g.fase === 'descargando') {
+    prog.max = g.total || 1;
+    prog.value = g.hecho;
+  }
+  if (guiaAntes && guiaAntes !== g.fase) {
+    if (g.fase === 'lista') anunciar(`Guía lista: ${g.grupos} grupos.`);
+    if (g.fase === 'error') alertar(`La descarga de la guía falló: ${g.error}`);
+  }
+  guiaAntes = g.fase;
+  if (g.fase === 'descargando' && !vigilando) {
+    vigilando = true;
+    const ciclo = async () => {
+      await refrescarTD();
+      if (td?.guia.fase === 'descargando') setTimeout(ciclo, 1000);
+      else vigilando = false;
+    };
+    setTimeout(ciclo, 1000);
+  }
+}
+
+function cubre(sesion, hora) {
+  return mins(sesion.inicio) < (Number(hora) + 1) * 60 && mins(sesion.fin) > Number(hora) * 60;
+}
+
+function tablaIdeal(c) {
+  const filas = c.grupos.map((g) =>
+    h('tr', {},
+      h('th', { scope: 'row' }, String(g.grupo)),
+      h('td', {}, String(g.cupo)),
+      h('td', {}, g.profesores.length ? g.profesores.join(', ') : 'Sin profesor'),
+      h('td', {}, horario(g.sesiones)),
+      h('td', {}, g.nota.nota != null ? `${g.nota.nota.toFixed(1)} (${g.nota.resenas} reseñas)` : 'Sin datos'),
+      h('td', {}, g.total != null ? g.total.toFixed(1) : 'Sin datos'),
+      h('td', {}, g.enIdeal ? 'Sí' : 'No'),
+      h('td', {}, g.razon ?? ''),
+    ),
+  );
+  return h('div', { class: 'scroll' },
+    h('table', {},
+      h('caption', {}, `${c.materia} ${c.nombre} — ${c.estado}`),
+      h('thead', {}, h('tr', {}, ['Grupo', 'Capacidad', 'Profesores', 'Horario', 'Nota', 'Puntaje', 'En el horario ideal', 'Observación'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('tbody', {}, filas.length ? filas : h('tr', {}, h('td', { colspan: '8' }, 'No hay grupos en la sede permitida.'))),
+    ),
+  );
+}
+
+function renderIdeal(r) {
+  const n = r.ideal.length;
+  const creditos = r.ideal.reduce((a, g) => a + (cursoPlan(g.materia)?.creditos ?? 0), 0);
+  const fuera = r.cursos.filter((c) => c.estado !== 'en el horario ideal').map((c) => `${c.materia} (${c.estado})`);
+  $('#ideal-resumen').textContent = n
+    ? `Horario ideal: ${n} curso${n === 1 ? '' : 's'}${creditos ? `, ${creditos} créditos` : ''}.${fuera.length ? ` Fuera del horario: ${fuera.join('; ')}.` : ''}`
+    : `No hay un horario posible con tus reglas.${fuera.length ? ` ${fuera.join('; ')}.` : ''}`;
+  $('#ideal-calendario').replaceChildren(
+    n
+      ? h('table', { class: 'calendario' },
+          h('caption', {}, 'Horario ideal por hora de inicio'),
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Hora'), ...DIAS.map(([, nombre, corto]) => h('th', { scope: 'col' }, h('abbr', { title: nombre }, corto))))),
+          h('tbody', {},
+            HORAS.map((hora) =>
+              h('tr', {}, h('th', { scope: 'row' }, `${hora}:00`),
+                DIAS.map(([d]) => {
+                  const grupos = r.ideal.filter((g) => g.sesiones.some((x) => x.dia === d && cubre(x, hora)));
+                  return h('td', { class: grupos.length ? 'ocupada' : null }, grupos.map((g) => `${g.materia} gr. ${g.grupo}`).join(' / '));
+                }),
+              ),
+            ),
+          ),
+        )
+      : null,
+  );
+  $('#ideal-cursos').replaceChildren(...r.cursos.map(tablaIdeal));
+}
+
+function iniciarPreparar() {
+  $('#td-abrir').addEventListener('click', async () => {
+    $('#td-estado').textContent = 'Abriendo TEC Digital…';
+    try {
+      await api('/api/tecdigital/abrir', { method: 'POST', body: {} });
+      anunciar('Se abrió TEC Digital. Inicia sesión en esa ventana.');
+      await refrescarTD();
+    } catch (e) {
+      $('#td-estado').textContent = `No pude abrir TEC Digital: ${e.message}`;
+    }
+  });
+
+  $('#guia-cargar').addEventListener('click', async () => {
+    const periodo = $('#td-periodo').value;
+    if (!periodo) {
+      $('#guia-estado').textContent = 'Elige un periodo (primero inicia sesión en TEC Digital).';
+      return;
+    }
+    try {
+      await api('/api/guia', { method: 'POST', body: { periodo } });
+      anunciar('Descargando la guía de horarios.');
+      await refrescarTD();
+    } catch (e) {
+      $('#guia-estado').textContent = e.message;
+    }
+  });
+
+  $('#ideal-calcular').addEventListener('click', async () => {
+    try {
+      renderIdeal(await api('/api/ideal'));
+      anunciar('Horario ideal calculado.');
+    } catch (e) {
+      $('#ideal-resumen').textContent = e.message;
+      $('#ideal-calendario').replaceChildren();
+      $('#ideal-cursos').replaceChildren();
+    }
+  });
+
+  $('#imp-escuela').addEventListener('change', async (e) => {
+    const escuela = e.target.value;
+    const sel = $('#imp-plan');
+    if (!escuela) return sel.replaceChildren(h('option', { value: '' }, 'Elige una escuela'));
+    $('#imp-estado').textContent = 'Cargando los planes de esa escuela…';
+    try {
+      const lista = await api(`/api/tecdigital/planes?escuela=${encodeURIComponent(escuela)}`);
+      sel.replaceChildren(...lista.map((x) => h('option', { value: x.codigo }, `${x.codigo} · ${x.nombre}`)));
+      $('#imp-estado').textContent = `${lista.length} plan${lista.length === 1 ? '' : 'es'} disponible${lista.length === 1 ? '' : 's'}.`;
+    } catch (err) {
+      $('#imp-estado').textContent = err.message;
+    }
+  });
+
+  $('#imp-importar').addEventListener('click', async () => {
+    const escuela = $('#imp-escuela').value;
+    const plan = $('#imp-plan').value;
+    if (!escuela || !plan) {
+      $('#imp-estado').textContent = 'Elige una escuela y un plan.';
+      return;
+    }
+    $('#imp-estado').textContent = 'Importando el plan (tarda unos segundos)…';
+    try {
+      const nuevo = await api('/api/planes/importar', { method: 'POST', body: { escuela, plan } });
+      planes = await api('/api/planes');
+      if (!cfg.planes.includes(nuevo.codigo)) cfg.planes.push(nuevo.codigo);
+      renderPlanes();
+      renderPrioridad();
+      guardar();
+      $('#imp-estado').textContent = `Plan ${nuevo.codigo} importado: ${nuevo.cursos.length} cursos. Ya aparece en “Planes y cursos”.`;
+      anunciar(`Plan ${nuevo.codigo} importado.`);
+    } catch (err) {
+      $('#imp-estado').textContent = `No se pudo importar: ${err.message}`;
+    }
+  });
+}
+
 // ---------- tema ----------
 function iniciarTema() {
   const raiz = document.documentElement;
@@ -560,12 +773,16 @@ async function iniciar() {
   iniciarReglas();
   iniciarRejilla();
   iniciarEstado();
+  iniciarPreparar();
   renderPlanes();
   renderPrioridad();
   renderReglas();
   renderRejilla();
-  await refrescar();
-  setInterval(refrescar, 5000);
+  await Promise.all([refrescar(), refrescarTD()]);
+  setInterval(() => {
+    refrescar();
+    refrescarTD();
+  }, 5000);
 }
 
 iniciar().catch((e) => {

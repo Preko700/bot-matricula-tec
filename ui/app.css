@@ -109,3 +109,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--ap); }
+.calendario { min-width: 40rem; }
+.calendario th, .calendario td { text-align: center; min-width: 6rem; }
+.calendario td.ocupada { background: var(--pref-bg); font-weight: 600; }
+#ideal-cursos .scroll { margin-bottom: 1.25rem; }
+#ideal-cursos table { min-width: 42rem; }

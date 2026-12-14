@@ -18,6 +18,7 @@
   <nav aria-label="Secciones">
     <div role="tablist" aria-label="Secciones del bot" id="tabs">
       <button type="button" role="tab" id="tab-planes" aria-controls="panel-planes" aria-selected="true">Planes y cursos</button>
+      <button type="button" role="tab" id="tab-preparar" aria-controls="panel-preparar" aria-selected="false" tabindex="-1">Preparar</button>
       <button type="button" role="tab" id="tab-reglas" aria-controls="panel-reglas" aria-selected="false" tabindex="-1">Reglas</button>
       <button type="button" role="tab" id="tab-estado" aria-controls="panel-estado" aria-selected="false" tabindex="-1">Estado</button>
     </div>
@@ -47,6 +48,45 @@
       <p id="creditos"></p>
       <p id="vacio-prioridad">Todavía no marcaste ningún curso.</p>
       <ol id="prioridad" aria-labelledby="h-prioridad"></ol>
+    </section>
+
+    <section role="tabpanel" id="panel-preparar" aria-labelledby="tab-preparar" hidden>
+      <h2>Preparar la matrícula</h2>
+      <p>Con la guía de horarios que publica el TEC puedes ver los grupos, los profesores y su nota, y calcular el mejor horario antes de tu cita.</p>
+
+      <h3>1. Sesión de TEC Digital</h3>
+      <p>TEC Digital pide una verificación (reCAPTCHA) al entrar, así que inicias sesión tú en una ventana de Chrome que abre el bot. El bot nunca escribe tu clave ahí.</p>
+      <button type="button" id="td-abrir">Abrir TEC Digital</button>
+      <p id="td-estado" role="status">TEC Digital sin abrir.</p>
+
+      <h3>2. Guía de horarios</h3>
+      <div class="campo">
+        <label for="td-periodo">Periodo</label>
+        <select id="td-periodo"><option value="">Primero inicia sesión en TEC Digital</option></select>
+      </div>
+      <button type="button" id="guia-cargar">Cargar guía de horarios</button>
+      <p id="guia-estado">Todavía no hay una guía cargada.</p>
+      <progress id="guia-progreso" aria-labelledby="guia-estado" max="1" value="0" hidden></progress>
+
+      <h3>3. Horario ideal</h3>
+      <p>Usa los cursos que marcaste en “Planes y cursos” y las reglas de horario. Respeta la prioridad y el máximo de cursos.</p>
+      <button type="button" id="ideal-calcular">Calcular horario ideal</button>
+      <p id="ideal-resumen" role="status"></p>
+      <div id="ideal-calendario" class="scroll"></div>
+      <div id="ideal-cursos"></div>
+
+      <h3>4. Importar un plan de estudios</h3>
+      <p>Trae del expediente los cursos, requisitos y correquisitos de otro plan (por ejemplo de otra escuela).</p>
+      <div class="campo">
+        <label for="imp-escuela">Escuela</label>
+        <select id="imp-escuela"><option value="">Primero inicia sesión en TEC Digital</option></select>
+      </div>
+      <div class="campo">
+        <label for="imp-plan">Plan</label>
+        <select id="imp-plan"><option value="">Elige una escuela</option></select>
+      </div>
+      <button type="button" id="imp-importar">Importar plan</button>
+      <p id="imp-estado" role="status"></p>
     </section>
 
     <section role="tabpanel" id="panel-reglas" aria-labelledby="tab-reglas" hidden>

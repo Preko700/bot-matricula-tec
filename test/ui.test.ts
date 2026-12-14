@@ -6,7 +6,9 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { crearServidor, escuchar } from '../src/servidor.ts';
 import { CONFIG_POR_DEFECTO } from '../src/config.ts';
 import { cargarPlanes } from '../src/planes.ts';
-import { estadoDemo } from './demo.ts';
+import { estadoDemo, prepDemo } from './demo.ts';
+import type { Preparar } from '../src/preparar.ts';
+import type { Plan } from '../src/planes.ts';
 import type { Config } from '../src/decision.ts';
 import type { Server } from 'node:http';
 
@@ -14,6 +16,8 @@ let server: Server;
 let browser: Browser;
 let url = '';
 let cfg: Config;
+let planesServidor: Plan[] = [];
+let demo: ReturnType<typeof prepDemo>;
 const llamadas: string[] = [];
 
 const base = (): Config => ({
@@ -25,10 +29,13 @@ const base = (): Config => ({
 
 before(async () => {
   cfg = base();
-  const planes = await cargarPlanes('planes');
+  planesServidor = await cargarPlanes('planes');
+  demo = prepDemo(() => cfg, (plan) => planesServidor.push(plan));
+  const preparar = new Proxy({}, { get: (_, k) => (demo.prep as Record<string | symbol, unknown>)[k] }) as Preparar;
   server = crearServidor({
+    preparar,
     ui: 'ui',
-    planes: () => planes,
+    planes: () => planesServidor,
     leerCfg: () => cfg,
     guardarCfg: (c) => { cfg = c; },
     bot: { estado: () => estadoDemo(), iniciar: () => llamadas.push('iniciar'), detener: () => llamadas.push('detener'), permitirAcciones: () => llamadas.push('permitirAcciones') },
@@ -46,6 +53,8 @@ after(async () => {
 async function abrir(o: { tema?: 'light' | 'dark'; ancho?: number } = {}): Promise<Page> {
   cfg = base();
   llamadas.length = 0;
+  planesServidor = await cargarPlanes('planes');
+  demo = prepDemo(() => cfg, (plan) => planesServidor.push(plan));
   const ctx = await browser.newContext({ colorScheme: o.tema ?? 'light', viewport: { width: o.ancho ?? 1100, height: 900 } });
   const page = await ctx.newPage();
   await page.goto(url);
@@ -65,14 +74,36 @@ async function axe(p: Page) {
   return r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
 }
 
+
+async function prepararCompleto(p: Page) {
+  await tab(p, 'Preparar');
+  await p.getByRole('button', { name: 'Abrir TEC Digital' }).click();
+  await p.waitForFunction(() => /Sesión de TEC Digital lista/.test(document.querySelector('#td-estado')!.textContent ?? ''));
+  await p.waitForFunction(() => document.querySelectorAll('#td-periodo option').length > 1);
+  await p.getByRole('button', { name: 'Cargar guía de horarios' }).click();
+  await p.waitForFunction(() => /Guía de 2027_S_1 lista/.test(document.querySelector('#guia-estado')!.textContent ?? ''), null, { timeout: 15_000 });
+  await p.getByRole('button', { name: 'Calcular horario ideal' }).click();
+  await p.locator('.calendario').waitFor();
+}
+
 for (const tema of ['light', 'dark'] as const) {
-  test(`axe: sin violaciones en las 3 secciones, tema ${tema}`, async () => {
+  test(`axe: sin violaciones en las 4 secciones, tema ${tema}`, async () => {
     const p = await abrir({ tema });
     try {
-      for (const nombre of ['Planes y cursos', 'Reglas', 'Estado']) {
+      for (const nombre of ['Planes y cursos', 'Preparar', 'Reglas', 'Estado']) {
         await tab(p, nombre);
         assert.deepEqual(await axe(p), [], `sección ${nombre}`);
       }
+    } finally {
+      await cerrar(p);
+    }
+  });
+
+  test(`axe: Preparar con la guía y el horario ideal ya cargados, tema ${tema}`, async () => {
+    const p = await abrir({ tema });
+    try {
+      await prepararCompleto(p);
+      assert.deepEqual(await axe(p), []);
     } finally {
       await cerrar(p);
     }
@@ -96,7 +127,7 @@ test('axe: también con el tema cambiado a mano con el botón', async () => {
   try {
     await p.getByRole('button', { name: 'Tema oscuro' }).click();
     assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark');
-    for (const nombre of ['Planes y cursos', 'Reglas', 'Estado']) {
+    for (const nombre of ['Planes y cursos', 'Preparar', 'Reglas', 'Estado']) {
       await tab(p, nombre);
       assert.deepEqual(await axe(p), [], `sección ${nombre}`);
     }
@@ -121,6 +152,9 @@ test('las pestañas se recorren con flechas, Inicio y Fin', async () => {
   const p = await abrir();
   try {
     await p.getByRole('tab', { name: 'Planes y cursos' }).focus();
+    await p.keyboard.press('ArrowRight');
+    assert.equal(await p.getByRole('tab', { name: 'Preparar' }).getAttribute('aria-selected'), 'true');
+    assert.equal(await p.locator('#panel-preparar').isVisible(), true);
     await p.keyboard.press('ArrowRight');
     assert.equal(await p.getByRole('tab', { name: 'Reglas' }).getAttribute('aria-selected'), 'true');
     assert.equal(await p.locator('#panel-reglas').isVisible(), true);
@@ -329,7 +363,7 @@ for (const ancho of [320, 400]) {
   test(`sin desplazamiento horizontal de la página a ${ancho}px de ancho`, async () => {
     const p = await abrir({ ancho });
     try {
-      for (const nombre of ['Planes y cursos', 'Reglas', 'Estado']) {
+      for (const nombre of ['Planes y cursos', 'Preparar', 'Reglas', 'Estado']) {
         await tab(p, nombre);
         const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
         assert.ok(sw <= cw, `${nombre}: scrollWidth ${sw} > ${cw}`);
@@ -349,5 +383,93 @@ test('la página respeta prefers-reduced-motion (sin animaciones ni transiciones
     assert.match(duracion, /^0s|^0\.00001s|^1e-05s/);
   } finally {
     await ctx.close();
+  }
+});
+
+test('Preparar: abrir TEC Digital, guía con progreso, horario ideal y calendario con texto', async () => {
+  const p = await abrir();
+  try {
+    await tab(p, 'Preparar');
+    assert.match((await p.locator('#td-estado').textContent())!, /sin abrir/);
+    await p.getByRole('button', { name: 'Abrir TEC Digital' }).click();
+    await p.waitForFunction(() => /Sesión de TEC Digital lista/.test(document.querySelector('#td-estado')!.textContent ?? ''));
+    // el periodo más reciente de tipo semestre queda elegido
+    await p.waitForFunction(() => document.querySelectorAll('#td-periodo option').length > 1);
+    assert.equal(await p.locator('#td-periodo').inputValue(), '2027_S_1');
+
+    await p.getByRole('button', { name: 'Cargar guía de horarios' }).click();
+    await p.locator('#guia-progreso').waitFor({ state: 'visible' });
+    assert.match((await p.locator('#guia-estado').textContent())!, /Descargando la guía de 2027_S_1: 1 de 3/);
+    await p.waitForFunction(() => /Guía de 2027_S_1 lista: 4 grupos/.test(document.querySelector('#guia-estado')!.textContent ?? ''), null, { timeout: 15_000 });
+    assert.equal(await p.locator('#guia-progreso').isHidden(), true);
+
+    await p.getByRole('button', { name: 'Calcular horario ideal' }).click();
+    await p.locator('.calendario').waitFor();
+    assert.match((await p.locator('#ideal-resumen').textContent())!, /Horario ideal: 2 cursos/);
+    assert.match((await p.locator('#ideal-resumen').textContent())!, /CE1101 \(sin grupos en la sede\)/);
+    const fila13 = p.locator('.calendario tbody tr', { has: p.locator('th', { hasText: '13:00' }) });
+    assert.match((await fila13.textContent())!, /MA1103 gr\. 4/); // martes y jueves
+    assert.match((await fila13.textContent())!, /CE1104 gr\. 1/); // lunes
+    const tabla = p.locator('#ideal-cursos table', { has: p.locator('caption', { hasText: 'CE1104' }) });
+    assert.match((await tabla.textContent())!, /Sin profesor/);
+    assert.match((await tabla.textContent())!, /En el horario ideal/);
+    assert.match((await p.locator('#ideal-cursos table', { has: p.locator('caption', { hasText: 'CE1101' }) }).textContent())!, /No hay grupos en la sede permitida/);
+  } finally {
+    await cerrar(p);
+  }
+});
+
+test('Preparar: sin guía el horario ideal explica qué falta, sin romper la página', async () => {
+  const p = await abrir();
+  try {
+    await tab(p, 'Preparar');
+    await p.getByRole('button', { name: 'Calcular horario ideal' }).click();
+    await p.waitForFunction(() => /Primero carga la guía de horarios/.test(document.querySelector('#ideal-resumen')!.textContent ?? ''));
+    await p.getByRole('button', { name: 'Cargar guía de horarios' }).click();
+    assert.match((await p.locator('#guia-estado').textContent())!, /Elige un periodo/);
+  } finally {
+    await cerrar(p);
+  }
+});
+
+test('Preparar: importar un plan lo agrega a "Planes que sigues" y al selector', async () => {
+  const p = await abrir();
+  try {
+    await tab(p, 'Preparar');
+    await p.getByRole('button', { name: 'Abrir TEC Digital' }).click();
+    await p.waitForFunction(() => document.querySelectorAll('#imp-escuela option').length > 1);
+    await p.getByLabel('Escuela', { exact: true }).selectOption('MI');
+    await p.waitForFunction(() => document.querySelectorAll('#imp-plan option').length > 0 && /X999/.test(document.querySelector('#imp-plan')!.textContent ?? ''));
+    await p.getByRole('button', { name: 'Importar plan' }).click();
+    await p.waitForFunction(() => /Plan X999 importado: 1 cursos/.test(document.querySelector('#imp-estado')!.textContent ?? ''));
+    assert.deepEqual(demo.importados, ['MI:X999']);
+    await esperar(() => cfg.planes.includes('X999'));
+    await tab(p, 'Planes y cursos');
+    assert.equal(await p.locator('#planes-checks input[data-plan="X999"]').isChecked(), true);
+    assert.ok((await p.locator('#plan option').allTextContents()).some((t) => t.startsWith('X999')));
+  } finally {
+    await cerrar(p);
+  }
+});
+
+test('Preparar: sin elegir escuela o plan, importar lo dice en texto', async () => {
+  const p = await abrir();
+  try {
+    await tab(p, 'Preparar');
+    await p.getByRole('button', { name: 'Importar plan' }).click();
+    assert.match((await p.locator('#imp-estado').textContent())!, /Elige una escuela y un plan/);
+  } finally {
+    await cerrar(p);
+  }
+});
+
+test('Preparar a 320px: sin desplazamiento horizontal de la página, ni con la guía y el horario cargados', async () => {
+  const p = await abrir({ ancho: 320 });
+  try {
+    await prepararCompleto(p);
+    const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    assert.ok(sw <= cw, `scrollWidth ${sw} > ${cw}`);
+  } finally {
+    await cerrar(p);
   }
 });
