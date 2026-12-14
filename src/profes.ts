@@ -110,7 +110,7 @@ export async function cargarListas(
 }
 
 const ENTIDADES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decodificar = (s: string): string =>
+export const decodificar = (s: string): string =>
   s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (t, e: string) => {
     if (e[0] === '#') {
       const n = e[1]!.toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
