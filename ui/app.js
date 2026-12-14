@@ -440,6 +440,32 @@ function tablaGrupos(materia, info, e) {
   );
 }
 
+// Grupos que el bot consideraría (misma sede, sin horas bloqueadas ni choques), de mejor a peor puntaje; con o sin cupo hoy.
+function candidatos(e, materia) {
+  const aptos = (e.grupos[materia] ?? []).filter((g) => !['otra sede', 'horario bloqueado'].includes(g.razon) && !String(g.razon ?? '').startsWith('choca con'));
+  return aptos.sort((a, b) => (b.total ?? -1) - (a.total ?? -1));
+}
+
+function renderOrden(e) {
+  const ol = $('#orden');
+  if (!cfg.cursos.length) return ol.replaceChildren(h('li', {}, 'Todavía no marcaste cursos: hazlo en “Planes y cursos”.'));
+  ol.replaceChildren(
+    ...cfg.cursos.map((c, i) => {
+      const actual = e.cursos.find((x) => x.materia === c.materia)?.grupoActual ?? 0;
+      const lista = candidatos(e, c.materia);
+      const ahora = lista.find((g) => g.cupo > 0 && g.grupo !== actual);
+      const estado = actual ? `Matriculado en el grupo ${actual}.` : ahora ? `Tomaría ahora el grupo ${ahora.grupo}.` : 'Esperando que se libere un cupo.';
+      return h('li', {},
+        h('strong', {}, `${i + 1}. ${c.materia} ${cursoPlan(c.materia)?.nombre ?? ''}`), ' — ', estado,
+        lista.length
+          ? h('ol', {}, lista.map((g) => h('li', {},
+              `Grupo ${g.grupo}: ${g.profesores.length ? g.profesores.join(', ') : 'sin profesor'} · ${horario(g.sesiones)} · puntaje ${g.total != null ? g.total.toFixed(1) : 'sin datos'} · ${g.cupo > 0 ? `con cupo (${g.cupo})` : 'sin cupo'}${g.grupo === actual ? ' · tu grupo' : ''}`)))
+          : h('p', { class: 'meta' }, ' Todavía no hay grupos válidos (otra sede, horas bloqueadas o choques).'),
+      );
+    }),
+  );
+}
+
 function renderEstado(e) {
   const fase = FASES[e.fase] ?? e.fase;
   const sim = e.simulacion ? 'simulación' : 'matriculando de verdad';
@@ -456,6 +482,7 @@ function renderEstado(e) {
     cita.textContent = `Tu cita de matrícula: ${new Date(e.citaHora).toLocaleString('es-CR', { dateStyle: 'full', timeStyle: 'short' })}${dura}.`;
   }
 
+  renderOrden(e);
   const materias = [...new Set([...cfg.cursos.map((c) => c.materia), ...e.cursos.filter((c) => c.grupoActual > 0).map((c) => c.materia)])];
   $('#grupos').replaceChildren(...(materias.length ? materias.map((m) => tablaGrupos(m, cursoPlan(m), e)) : [h('p', {}, 'No hay cursos vigilados todavía.')]));
 

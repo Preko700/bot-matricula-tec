@@ -92,6 +92,9 @@ th { background: var(--sf); }
 .celda[data-estado="pref"] { background: var(--pref-bg); font-weight: 600; }
 .celda[data-estado="bloq"] { background: var(--bloq-bg); font-weight: 600; }
 #grupos .scroll { margin-bottom: 1.25rem; }
+.orden { padding-left: 1.5rem; }
+.orden > li { margin: 0.75rem 0; }
+.orden ol { margin: 0.25rem 0 0; padding-left: 1.5rem; }
 .eventos li { border-bottom: 1px solid var(--line); padding: 0.4rem 0; }
 .eventos time { color: var(--mut); font-variant-numeric: tabular-nums; margin-right: 0.5rem; }
 .tipo-alerta, .tipo-error { color: var(--re); font-weight: 600; }

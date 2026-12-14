@@ -474,3 +474,25 @@ test('Preparar a 320px: sin desplazamiento horizontal de la página, ni con la g
     await cerrar(p);
   }
 });
+
+test('Estado: el orden de prioridad lista los cursos y sus grupos de mejor a peor, con y sin cupo', async () => {
+  const p = await abrir();
+  try {
+    await tab(p, 'Estado');
+    const orden = p.locator('#orden');
+    const items = await orden.locator(':scope > li').allTextContents();
+    assert.match(items[0]!, /^1\. CE1101/);
+    assert.match(items[1]!, /^2\. CE1104/);
+    assert.match(items[2]!, /^3\. MA1103/);
+    const ma = items[2]!;
+    assert.match(ma, /Tomaría ahora el grupo 4/);
+    assert.ok(ma.indexOf('Grupo 3') < ma.indexOf('Grupo 4'), 'el de mejor puntaje va primero aunque hoy no tenga cupo');
+    assert.match(ma, /Grupo 3:.*sin cupo/);
+    assert.match(ma, /Grupo 4:.*con cupo \(5\)/);
+    assert.doesNotMatch(ma, /Grupo 40/, 'los de otra sede no entran');
+    assert.match(items[0]!, /Esperando que se libere un cupo|Todavía no hay grupos válidos/);
+    assert.match((await p.locator('#panel-estado').textContent())!, /En cuanto haya cupo en cualquiera de los grupos/);
+  } finally {
+    await cerrar(p);
+  }
+});
