@@ -2,7 +2,6 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { DATA } from './rutas.ts';
 
@@ -12,9 +11,23 @@ const UTF8 = '[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $f
 const DESCIFRAR_PS =
   UTF8 +
   '$s = ConvertTo-SecureString $env:BOT_BLOB; [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))';
-// DPAPI: el resultado solo lo puede descifrar este usuario de Windows en esta PC.
-const GUARDAR_PS =
-  "$s = Read-Host 'Clave del TEC (no se ve al escribir)' -AsSecureString; ($s | ConvertFrom-SecureString) | Set-Content -NoNewline -Path $env:BOT_OUT";
+// Todo se pide en UNA ventana de PowerShell aparte (consola propia): así no depende de cómo Node maneja la entrada de la terminal
+// donde corre `npm`, y la clave no queda en el historial de esa terminal. DPAPI: solo este usuario de Windows puede descifrarla.
+export const PEDIR_PS = `
+$c = Read-Host 'Correo @estudiantec.cr'
+$s = Read-Host 'Clave del TEC (no se ve al escribir; puedes pegarla)' -AsSecureString
+if ($s.Length -eq 0) { Write-Host 'No se recibio ninguna clave. Cierra esta ventana y vuelve a intentarlo.'; Start-Sleep -Seconds 6; exit 1 }
+Set-Content -NoNewline -Path $env:BOT_OUT -Value ($c.Trim() + [Environment]::NewLine + ($s | ConvertFrom-SecureString))
+Write-Host 'Listo. Ya puedes cerrar esta ventana.'
+Start-Sleep -Seconds 2
+`;
+
+export function parsearSalida(texto: string): { correo: string; blob: string } {
+  const [correo = '', blob = ''] = texto.split(/\r?\n/).map((l) => l.trim());
+  if (!/^[^@\s]+@estudiantec\.cr$/i.test(correo)) throw new Error('Falta el correo o no termina en @estudiantec.cr');
+  if (!blob) throw new Error('No se recibió ninguna clave.');
+  return { correo, blob };
+}
 
 export function descifrar(blob: string): string {
   const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', DESCIFRAR_PS], {
@@ -36,20 +49,26 @@ export async function leerCredenciales(ruta = RUTA_CRED): Promise<{ correo: stri
 }
 
 export async function guardarCredenciales(ruta = RUTA_CRED): Promise<void> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const correo = (await rl.question('Correo @estudiantec.cr: ')).trim();
-  rl.close();
-  if (!/^[^@\s]+@estudiantec\.cr$/i.test(correo)) throw new Error('El correo debe terminar en @estudiantec.cr');
   const tmp = join(tmpdir(), `cred-${process.pid}-${Date.now()}.txt`);
+  const codificado = Buffer.from(PEDIR_PS, 'utf16le').toString('base64'); // sin archivos .ps1 ni política de ejecución
+  console.log('Se abrirá una ventana de PowerShell: escribe ahí tu correo @estudiantec.cr y tu clave (puedes pegarla). Te espero aquí.');
   try {
-    const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', GUARDAR_PS], { env: { ...process.env, BOT_OUT: tmp }, stdio: 'inherit' });
-    if (r.status !== 0) throw new Error('No se guardó la clave.');
-    const blob = (await readFile(tmp, 'utf8')).trim();
-    if (!blob) throw new Error('No se recibió ninguna clave.');
+    spawnSync(
+      'powershell.exe',
+      ['-NoProfile', '-Command', `Start-Process powershell.exe -Wait -ArgumentList '-NoProfile','-EncodedCommand','${codificado}'`],
+      { env: { ...process.env, BOT_OUT: tmp }, stdio: 'inherit' },
+    );
+    let salida: string;
+    try {
+      salida = await readFile(tmp, 'utf8');
+    } catch {
+      throw new Error('No se guardó nada: la ventana se cerró antes de terminar.');
+    }
+    const { correo, blob } = parsearSalida(salida);
     await mkdir(dirname(ruta), { recursive: true });
     await writeFile(ruta, JSON.stringify({ correo, clave: blob }));
   } finally {
-    await rm(tmp, { force: true }); // solo contiene la clave ya cifrada
+    await rm(tmp, { force: true }); // solo contiene el correo y la clave ya cifrada
   }
   console.log(`Listo: guardé tus credenciales cifradas en ${ruta}`);
 }

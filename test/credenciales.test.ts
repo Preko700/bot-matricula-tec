@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { descifrar, leerCredenciales } from '../src/credenciales.ts';
+import { descifrar, leerCredenciales, parsearSalida, PEDIR_PS } from '../src/credenciales.ts';
 
 const windows = process.platform === 'win32';
 
@@ -39,3 +39,20 @@ test('leerCredenciales lee el archivo y descifra la clave', { skip: !windows }, 
 
 test('leerCredenciales explica qué hacer si no hay archivo', async () =>
   await assert.rejects(leerCredenciales(join(tmpdir(), 'no-existe-cred.json')), /npm run credenciales/));
+
+test('parsearSalida lee el correo y la clave cifrada que escribe la ventana de PowerShell', () => {
+  assert.deepEqual(parsearSalida('ad.monge@estudiantec.cr\r\n01000000d08c9ddf\r\n'), { correo: 'ad.monge@estudiantec.cr', blob: '01000000d08c9ddf' });
+  assert.deepEqual(parsearSalida('  Ad.Monge@ESTUDIANTEC.CR \n abc123 '), { correo: 'Ad.Monge@ESTUDIANTEC.CR', blob: 'abc123' });
+});
+
+test('parsearSalida rechaza un correo que no es @estudiantec.cr o una clave vacía', () => {
+  assert.throws(() => parsearSalida('persona@gmail.com\nabc'), /@estudiantec\.cr/);
+  assert.throws(() => parsearSalida('persona@estudiantec.cr\n'), /clave/);
+  assert.throws(() => parsearSalida(''), /correo/i);
+});
+
+test('la ventana nunca imprime ni guarda la clave en claro: solo el resultado de ConvertFrom-SecureString', () => {
+  assert.match(PEDIR_PS, /-AsSecureString/);
+  assert.match(PEDIR_PS, /ConvertFrom-SecureString/);
+  assert.doesNotMatch(PEDIR_PS, /AsPlainText|SecureStringToBSTR|Write-Host \$s/);
+});
